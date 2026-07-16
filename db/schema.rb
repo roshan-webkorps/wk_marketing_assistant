@@ -10,9 +10,78 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_13_193206) do
+ActiveRecord::Schema[8.1].define(version: 2026_07_14_183347) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "active_storage_attachments", force: :cascade do |t|
+    t.bigint "blob_id", null: false
+    t.datetime "created_at", null: false
+    t.string "name", null: false
+    t.bigint "record_id", null: false
+    t.string "record_type", null: false
+    t.index ["blob_id"], name: "index_active_storage_attachments_on_blob_id"
+    t.index ["record_type", "record_id", "name", "blob_id"], name: "index_active_storage_attachments_uniqueness", unique: true
+  end
+
+  create_table "active_storage_blobs", force: :cascade do |t|
+    t.bigint "byte_size", null: false
+    t.string "checksum"
+    t.string "content_type"
+    t.datetime "created_at", null: false
+    t.string "filename", null: false
+    t.string "key", null: false
+    t.text "metadata"
+    t.string "service_name", null: false
+    t.index ["key"], name: "index_active_storage_blobs_on_key", unique: true
+  end
+
+  create_table "active_storage_variant_records", force: :cascade do |t|
+    t.bigint "blob_id", null: false
+    t.string "variation_digest", null: false
+    t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "jobs", force: :cascade do |t|
+    t.string "apply_url"
+    t.string "company"
+    t.datetime "created_at", null: false
+    t.text "description"
+    t.string "employment_type"
+    t.datetime "expires_at"
+    t.string "external_id", null: false
+    t.datetime "last_synced_at"
+    t.string "location"
+    t.datetime "posted_at"
+    t.jsonb "raw_data", default: {}
+    t.string "remote_type"
+    t.string "source", null: false
+    t.string "status", default: "active", null: false
+    t.string "title", null: false
+    t.datetime "updated_at", null: false
+    t.index ["posted_at"], name: "index_jobs_on_posted_at"
+    t.index ["source", "external_id"], name: "index_jobs_on_source_and_external_id", unique: true
+    t.index ["status"], name: "index_jobs_on_status"
+  end
+
+  create_table "profiles", force: :cascade do |t|
+    t.string "certifications", default: [], array: true
+    t.datetime "created_at", null: false
+    t.string "education", default: ""
+    t.integer "experience_years", default: 0
+    t.string "location", default: ""
+    t.string "name", default: "", null: false
+    t.string "parse_status", default: "pending", null: false
+    t.string "primary_skill", default: ""
+    t.string "skills", default: [], array: true
+    t.string "status", default: "active", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.text "work_history", default: ""
+    t.index ["parse_status"], name: "index_profiles_on_parse_status"
+    t.index ["status"], name: "index_profiles_on_status"
+    t.index ["user_id"], name: "index_profiles_on_user_id"
+  end
 
   create_table "users", force: :cascade do |t|
     t.datetime "created_at", null: false
@@ -25,4 +94,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_13_193206) do
     t.datetime "updated_at", null: false
     t.index ["email"], name: "index_users_on_email", unique: true
   end
+
+  add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "profiles", "users"
 end

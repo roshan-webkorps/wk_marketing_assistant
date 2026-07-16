@@ -1,12 +1,25 @@
 Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
-  # Auth
+  # Auth — POST/DELETE can't be triggered by browser navigation, no constraint needed
   post   "/login",  to: "sessions#create"
   delete "/logout", to: "sessions#destroy"
 
-  # Current user
-  get "/me", to: "me#show"
+  # JSON API routes — constraint ensures browser refreshes (Accept: text/html) fall
+  # through to the React SPA catch-all instead of matching these routes.
+  scope constraints: ->(req) { req.format.json? || req.xhr? } do
+    get "/me",        to: "me#show"
+    get "/dashboard", to: "dashboard#show"
+
+    resources :profiles, only: %i[index show create update] do
+      member do
+        patch :archive
+        get :matched_jobs
+      end
+    end
+
+    resources :jobs, only: %i[index show]
+  end
 
   # React SPA catch-all — must be last
   get "*path", to: "pages#index", constraints: ->(req) { !req.xhr? && req.format.html? }

@@ -70,7 +70,7 @@ See `.env.example` for all required variables. Key ones:
 | `AWS_SECRET_ACCESS_KEY` | AWS credentials |
 | `AWS_REGION` | AWS region (default: `us-east-1`) |
 | `AWS_S3_BUCKET` | S3 bucket for Active Storage (production) |
-| `BEDROCK_MODEL_ID` | Bedrock model (default: `anthropic.claude-sonnet-4-5`) |
+| `BEDROCK_MODEL_ID` | Bedrock model (default: `anthropic.claude-sonnet-4-6`) |
 
 > **Note:** Do not set `DATABASE_URL` in development — the app uses `config/database.yml` instead.
 

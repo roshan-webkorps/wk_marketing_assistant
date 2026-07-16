@@ -7,6 +7,10 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import Layout from "./components/Layout";
 import SignIn from "./pages/SignIn";
 import Dashboard from "./pages/Dashboard";
+import ProfilesList from "./pages/ProfilesList";
+import ProfileNew from "./pages/ProfileNew";
+import ProfileDetail from "./pages/ProfileDetail";
+import JobsList from "./pages/JobsList";
 
 const theme = {
   token: {
@@ -33,7 +37,10 @@ export default function App() {
             >
               <Route index element={<Navigate to="/dashboard" replace />} />
               <Route path="dashboard" element={<Dashboard />} />
-              {/* Future routes: profiles, jobs, applications */}
+              <Route path="profiles" element={<ProfilesList />} />
+              <Route path="profiles/new" element={<ProfileNew />} />
+              <Route path="profiles/:id" element={<ProfileDetail />} />
+              <Route path="jobs" element={<JobsList />} />
             </Route>
 
             <Route path="*" element={<Navigate to="/dashboard" replace />} />

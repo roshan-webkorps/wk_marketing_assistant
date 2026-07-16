@@ -1,5 +1,5 @@
 class BedrockClient
-  MODEL_ID = ENV.fetch("BEDROCK_MODEL_ID", "anthropic.claude-sonnet-4-5")
+  MODEL_ID = ENV.fetch("BEDROCK_MODEL_ID", "anthropic.claude-sonnet-4-6")
   ANTHROPIC_VERSION = "bedrock-2023-05-31"
 
   def self.call(prompt:, system: nil, max_tokens: 4096)

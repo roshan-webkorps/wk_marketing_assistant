@@ -17,7 +17,7 @@ Start dev server with `bin/dev` (runs Rails + esbuild + Tailwind in parallel).
 
 - **No Vite** — bundler is esbuild via `jsbundling-rails`. Entry point: `app/javascript/application.tsx`.
 - **No importmap, no Turbo, no Stimulus** — pure React SPA mounted at `#react-app`.
-- **No Sidekiq, no Redis, no Solid Queue/Cache/Cable** — Active Job uses `:async` adapter.
+- **No Sidekiq, no Redis, no Solid Queue/Cache/Cable** — Active Job uses `:async` adapter. `config/recurring.yml` is unused (it is Solid Queue-specific).
 - **No JWT** — auth is Rails session-based (`session[:user_id]`). CSRF token sent via `X-CSRF-Token` header from `<meta name="csrf-token">`.
 - **No yarn** — use `npm install` / `npm run ...`.
 - **Propshaft** not Sprockets.
@@ -31,6 +31,18 @@ Start dev server with `bin/dev` (runs Rails + esbuild + Tailwind in parallel).
 - **TypeScript**: strict mode. No `any`. Run `npm run type-check` before declaring TS work done.
 - **tsconfig**: `baseUrl` is removed in this TS version — do not add it back. `skipLibCheck: true` is required because `@rc-component` types (Ant Design internals) have internal inconsistencies.
 - **Icons**: `@ant-design/icons`. `BriefcaseOutlined` does NOT exist in this version — use `ProjectOutlined` for jobs.
+
+## UI Design Patterns (inspired by wk_catalyst)
+
+- **KPI cards**: colored stat with `fontSize: 20+, fontWeight: 700`, small uppercase label above, tinted icon box using `${color}18` background. Use `hoverable` + `onClick` for navigation.
+- **Section titles in KPI**: `fontSize: 12, fontWeight: 600, textTransform: uppercase, letterSpacing: 0.05em, color: #888`.
+- **Standard spacing**: 8 / 12 / 16 / 24px. Never invent other values.
+- **Two-column forms**: use `display: grid, gridTemplateColumns: 1fr 1fr, gap: 0 24px` inside a Form with `layout="vertical"`.
+- **Detail pages**: split into named `<Card>` sections (Overview, Skills, Work History, etc.). Each card has its own Edit/Save/Cancel in the card `extra` prop — do not use a single "edit everything" toggle.
+- **Tables**: always `size="small"`. Provide a `locale.emptyText` with `<TableEmptyState>` that includes a CTA button when the list is empty.
+- **ListToolbar**: pass `resultCount` and `resultLabel` props to show "N profiles" count aligned right.
+- **Status colors**: `#52c41a` active/success, `#ff4d4f` error/failed, `#fa8c16` warning/pending, `#1890ff` info, `#722ed1` purple, `#13c2c2` cyan.
+- **After mutations**: always `invalidateQueries` for both the affected resource list AND `["dashboard"]` so stats stay live.
 
 ## Backend Conventions
 
@@ -51,6 +63,46 @@ Start dev server with `bin/dev` (runs Rails + esbuild + Tailwind in parallel).
 - `.env` is loaded by `dotenv-rails` in dev.
 - **Never set `DATABASE_URL=` to an empty string** — Rails will fail with "Database URL cannot be empty". Comment it out or omit it entirely; dev uses `config/database.yml`.
 - `SECRET_KEY_BASE` must be set even in dev (any non-empty string works).
+
+## Scheduling
+
+Cron scheduling uses the `whenever` gem — **not** `recurring.yml` (Solid Queue) and not Sidekiq.
+
+- Schedule is defined in `config/schedule.rb`.
+- After deploy: `bundle exec whenever --update-crontab production`
+- To clear crontab: `bundle exec whenever --clear-crontab production`
+
+## Job Board Configuration
+
+All shared settings for job imports live in **`app/services/job_boards/config.rb`** (`JobBoards::Config`):
+
+| Constant | Purpose |
+|----------|---------|
+| `KEYWORDS` | Tech stacks searched by every provider |
+| `REMOTE_ONLY` | Filter to remote positions only |
+| `PROVIDERS` | List of active provider class name strings |
+| `DAYS_LOOKBACK`, `MAX_PAGES`, `RESULTS_PER_PAGE` | Pagination/fetch limits |
+
+**To add a new job board**: create `app/services/job_providers/your_provider.rb` (extend `BaseProvider`) and add the class name string to `JobBoards::Config::PROVIDERS`. No other file needs changing.
+
+## How Job Import Works
+
+**Fetch cadence:** Cron fires `rails jobs:import_all` every 4 hours → `ImportAllJobsJob` → iterates every provider in `PROVIDERS`.
+
+**What is fetched:** Each provider searches for all 20 `KEYWORDS`, remote-only. Dice supports `posted_date: "SEVEN"` (last 7 days) as the closest option — there is no 14-day filter in the API. Rough upper bound: 20 keywords × 50 results = 1,000 raw records per provider per run (far fewer in practice due to overlap).
+
+**Dice MCP:** Real endpoint is `https://mcp.dice.com/mcp` (not `/dice`). Responds with SSE (`text/event-stream`). Tool call returns `content[0].text` → JSON → `data[]` array. Parameters: `keyword`, `workplace_types: ["Remote"]`, `jobs_per_page`, `page_number`, `posted_date`.
+
+**Deduplication / upsert:** `JobImporter` matches on `source + external_id`. Three outcomes:
+- **New** → inserted, `last_synced_at` set to now
+- **Changed** (title, company, location, description, apply_url, employment_type, remote_type differ) → updated, `last_synced_at` set to now
+- **Unchanged** → only `last_synced_at` touched (cheap, no callbacks)
+
+Running the import twice in a row is safe — no duplicates are created.
+
+**Expiry:** A job's `status` flips from `active` → `expired` (never deleted) once daily at midnight via `CleanupExpiredJobsJob`, in two cases:
+1. **Stale** — `last_synced_at` hasn't been updated in 30+ days (job was likely taken down on the source board)
+2. **Explicit** — `expires_at` is set and is now in the past
 
 ## Build Commands
 

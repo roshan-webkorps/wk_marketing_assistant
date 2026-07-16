@@ -14,6 +14,8 @@ gem "aws-sdk-bedrockruntime"
 gem "aws-sdk-s3"
 gem "httparty"
 gem "dotenv-rails"
+gem "pdf-reader"
+gem "whenever", require: false
 
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 

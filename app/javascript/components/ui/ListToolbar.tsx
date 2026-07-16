@@ -1,15 +1,26 @@
 import React from "react";
-import { Input, Space } from "antd";
+import { Input, Space, Typography } from "antd";
 import { SearchOutlined } from "@ant-design/icons";
+
+const { Text } = Typography;
 
 interface Props {
   search?: string;
   onSearchChange?: (value: string) => void;
   searchPlaceholder?: string;
   filters?: React.ReactNode;
+  resultCount?: number;
+  resultLabel?: string;
 }
 
-export default function ListToolbar({ search, onSearchChange, searchPlaceholder = "Search…", filters }: Props) {
+export default function ListToolbar({
+  search,
+  onSearchChange,
+  searchPlaceholder = "Search…",
+  filters,
+  resultCount,
+  resultLabel = "result",
+}: Props) {
   return (
     <div style={{ display: "flex", gap: 12, marginBottom: 16, alignItems: "center" }}>
       {onSearchChange && (
@@ -23,6 +34,11 @@ export default function ListToolbar({ search, onSearchChange, searchPlaceholder 
         />
       )}
       {filters && <Space>{filters}</Space>}
+      {resultCount !== undefined && (
+        <Text type="secondary" style={{ fontSize: 12, marginLeft: "auto" }}>
+          {resultCount} {resultLabel}{resultCount !== 1 ? "s" : ""}
+        </Text>
+      )}
     </div>
   );
 }
