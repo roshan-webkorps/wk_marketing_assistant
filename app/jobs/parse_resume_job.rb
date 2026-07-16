@@ -10,6 +10,8 @@ class ParseResumeJob < ApplicationJob
     profile.update!(
       parse_status: "completed",
       name: data["name"].presence || profile.name,
+      email: data["email"].to_s,
+      phone: data["phone"].to_s,
       primary_skill: data["primary_skill"].to_s,
       skills: Array(data["skills"]),
       experience_years: data["experience_years"].to_i,

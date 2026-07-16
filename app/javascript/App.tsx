@@ -8,7 +8,6 @@ import Layout from "./components/Layout";
 import SignIn from "./pages/SignIn";
 import Dashboard from "./pages/Dashboard";
 import ProfilesList from "./pages/ProfilesList";
-import ProfileNew from "./pages/ProfileNew";
 import ProfileDetail from "./pages/ProfileDetail";
 import JobsList from "./pages/JobsList";
 
@@ -38,7 +37,6 @@ export default function App() {
               <Route index element={<Navigate to="/dashboard" replace />} />
               <Route path="dashboard" element={<Dashboard />} />
               <Route path="profiles" element={<ProfilesList />} />
-              <Route path="profiles/new" element={<ProfileNew />} />
               <Route path="profiles/:id" element={<ProfileDetail />} />
               <Route path="jobs" element={<JobsList />} />
             </Route>

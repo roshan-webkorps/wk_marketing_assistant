@@ -8,13 +8,15 @@ class Profile < ApplicationRecord
   validates :name, presence: true, if: -> { parse_status == "completed" }
   validates :status, inclusion: { in: STATUSES }
   validates :parse_status, inclusion: { in: PARSE_STATUSES }
+  validates :email,
+    uniqueness: { scope: :user_id, case_sensitive: false, message: "already exists for another profile" },
+    allow_blank: true
 
   scope :active, -> { where(status: "active") }
-  scope :search, ->(q) { where("name ILIKE ? OR primary_skill ILIKE ? OR location ILIKE ?", "%#{q}%", "%#{q}%", "%#{q}%") }
 
   def as_json(options = {})
     super(options.merge(
-      only: %i[id name primary_skill skills experience_years location certifications
+      only: %i[id name email phone primary_skill skills experience_years location certifications
                education work_history status parse_status user_id created_at updated_at],
       methods: :resume_url
     ))

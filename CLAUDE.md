@@ -29,8 +29,17 @@ Start dev server with `bin/dev` (runs Rails + esbuild + Tailwind in parallel).
 - **Server state**: TanStack React Query v5. Use `useQuery` / `useMutation`. QueryClient is at `app/javascript/lib/queryClient.ts`.
 - **Routing**: React Router v7 (`react-router-dom`). All routes declared in `App.tsx`. Protected routes wrapped in `<ProtectedRoute>`.
 - **TypeScript**: strict mode. No `any`. Run `npm run type-check` before declaring TS work done.
-- **tsconfig**: `baseUrl` is removed in this TS version — do not add it back. `skipLibCheck: true` is required because `@rc-component` types (Ant Design internals) have internal inconsistencies.
+- **tsconfig**: `baseUrl` is removed in this TS version — do not add it back. `skipLibCheck: true` is required because `@rc-component` types (Ant Design internals) have internal inconsistencies. `resolveJsonModule: true` is set to allow importing `*.json` data files.
 - **Icons**: `@ant-design/icons`. `BriefcaseOutlined` does NOT exist in this version — use `ProjectOutlined` for jobs.
+
+## Skills List — Single Source of Truth
+
+The canonical skill/keyword list lives in **`app/javascript/data/skills.json`** — one place, used by both sides:
+
+- **Frontend** (`lib/skills.ts`): imports the JSON directly; exports `SKILLS`, `Skill` type, and `SKILL_OPTIONS` for Ant Design selects.
+- **Backend** (`app/services/job_boards/config.rb`): `JSON.parse(File.read(Rails.root.join("app/javascript/data/skills.json")))`.
+
+**To add or rename a skill: edit only `skills.json`.** Do not duplicate the list anywhere else.
 
 ## UI Design Patterns (inspired by wk_catalyst)
 
@@ -43,6 +52,9 @@ Start dev server with `bin/dev` (runs Rails + esbuild + Tailwind in parallel).
 - **ListToolbar**: pass `resultCount` and `resultLabel` props to show "N profiles" count aligned right.
 - **Status colors**: `#52c41a` active/success, `#ff4d4f` error/failed, `#fa8c16` warning/pending, `#1890ff` info, `#722ed1` purple, `#13c2c2` cyan.
 - **After mutations**: always `invalidateQueries` for both the affected resource list AND `["dashboard"]` so stats stay live.
+- **Descriptions label width**: always set `labelStyle={{ width: 150 }}` on `<Descriptions bordered>` so label columns are consistent across sections regardless of content length.
+- **Modal creation flows**: use `destroyOnClose` and `maskClosable={false}`. If the modal creates a backend record on step 1, the Cancel/X handler must DELETE that record before closing (see `ProfileNewModal.tsx`).
+- **Job tables**: use `<JobsTableWithDrawer>` (from `components/ui/`) whenever displaying a list of jobs — it bundles the table, drawer detail view, and pagination in one component.
 
 ## Backend Conventions
 
@@ -78,10 +90,11 @@ All shared settings for job imports live in **`app/services/job_boards/config.rb
 
 | Constant | Purpose |
 |----------|---------|
-| `KEYWORDS` | Tech stacks searched by every provider |
+| `KEYWORDS` | Loaded from `app/javascript/data/skills.json` at boot |
 | `REMOTE_ONLY` | Filter to remote positions only |
 | `PROVIDERS` | List of active provider class name strings |
 | `DAYS_LOOKBACK`, `MAX_PAGES`, `RESULTS_PER_PAGE` | Pagination/fetch limits |
+| `DEV_MAX_JOBS` | Hard cap per run in development (nil in production) |
 
 **To add a new job board**: create `app/services/job_providers/your_provider.rb` (extend `BaseProvider`) and add the class name string to `JobBoards::Config::PROVIDERS`. No other file needs changing.
 
@@ -103,6 +116,20 @@ Running the import twice in a row is safe — no duplicates are created.
 **Expiry:** A job's `status` flips from `active` → `expired` (never deleted) once daily at midnight via `CleanupExpiredJobsJob`, in two cases:
 1. **Stale** — `last_synced_at` hasn't been updated in 30+ days (job was likely taken down on the source board)
 2. **Explicit** — `expires_at` is set and is now in the past
+
+## Job Matching
+
+`JobMatching::JobMatcher` is a pure Ruby service (no Bedrock). It scores every active job against a profile by skill overlap:
+
+- `match_score` = `(matched_skills / job_skills) * 100`, rounded to integer
+- Jobs with zero skill overlap are excluded entirely
+- Returns top 50 results sorted by score descending
+
+Results are cached per profile for 1 hour via `Rails.cache`. The cache is invalidated on `profile.update`.
+
+The `matched_jobs` endpoint (`GET /profiles/:id/matched_jobs`) supports `?q=`, `?search_field=`, `?employment_type=`, `?remote_type=`, and `?page=` filters applied post-scoring.
+
+`<MatchScore score={n} reasons={[...]} />` renders a coloured badge (Strong ≥70%, Partial 40–69%, Low <40%) with a tooltip listing the matched skills.
 
 ## Build Commands
 
@@ -128,7 +155,8 @@ Seeds create `admin@webkorps.com` and `marketer@webkorps.com`, both with passwor
 |-------|------|
 | `app/javascript/pages/` | Route-level components |
 | `app/javascript/components/` | Reusable React components |
-| `app/javascript/components/ui/` | Generic primitives (PageHeader, ListToolbar, etc.) |
-| `app/javascript/lib/` | Shared utilities (axios, queryClient, auth) |
+| `app/javascript/components/ui/` | Generic primitives (ListToolbar, JobsTableWithDrawer, TableEmptyState, etc.) |
+| `app/javascript/lib/` | Shared utilities (axios, queryClient, auth, skills) |
+| `app/javascript/data/` | Static JSON data files (skills.json — single source of truth) |
 | `app/services/` | Ruby service objects |
 | `docs/AI_PROMPTS/` | Bedrock prompt markdown files |

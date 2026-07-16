@@ -7,12 +7,15 @@ module JobProviders
 
     def fetch_jobs
       jobs = []
+      max = JobBoards::Config.dev_max_jobs
       keywords.each do |keyword|
+        break if max && jobs.size >= max
         results = search_jobs(keyword)
         Rails.logger.info("DiceProvider '#{keyword}': #{results.size} jobs")
         jobs.concat(results)
       end
-      filter_remote(jobs.uniq { |j| j[:external_id] })
+      result = jobs.uniq { |j| j[:external_id] }
+      max ? result.first(max) : result
     rescue => e
       Rails.logger.error("DiceProvider failed: #{e.message}")
       []
@@ -70,7 +73,10 @@ module JobProviders
       meta = search_result["meta"] || {}
       Rails.logger.debug("DiceProvider '#{keyword}': page=#{meta["currentPage"]}/#{meta["pageCount"]}, total=#{meta["totalResults"]}, fetched=#{jobs_data.size}")
 
-      jobs_data.map { |j| normalize(j) }
+      # Keep only purely-remote jobs — workplaceTypes must be exactly ["Remote"]
+      # (excludes ["Remote", "Hybrid"] and ["Remote", "On-Site"])
+      jobs_data = jobs_data.select { |j| j["workplaceTypes"] == ["Remote"] } if remote_only?
+      jobs_data.map { |j| normalize(j, keyword) }
     rescue JSON::ParserError => e
       Rails.logger.warn("DiceProvider '#{keyword}': JSON parse error — #{e.message}")
       []
@@ -108,20 +114,28 @@ module JobProviders
       args
     end
 
-    def normalize(job)
+    def normalize(job, search_keyword = nil)
+      location = job.dig("jobLocation", "displayName").presence || "Remote"
+
       {
         source:          "dice",
         external_id:     (job["id"] || job["jobId"] || job["guid"] || SecureRandom.uuid).to_s,
         title:           job["title"].to_s,
         company:         job["companyName"].to_s,
-        location:        (job.dig("jobLocation", "displayName") || "").to_s,
+        location:        location,
         description:     job["summary"].to_s,
         apply_url:       job["detailsPageUrl"].to_s,
         employment_type: map_employment_type(job["employmentType"]),
-        remote_type:     map_remote_type(job["workplaceTypes"] || (job["isRemote"] ? "remote" : "")),
+        remote_type:     "remote",
         posted_at:       parse_date(job["postedDate"]),
+        skills:          extract_skills(job["title"], search_keyword),
         raw_data:        job
       }
+    end
+
+    def extract_skills(title, search_keyword)
+      matched = JobBoards::Config::KEYWORDS.select { |kw| title.to_s.downcase.include?(kw.downcase) }
+      ([search_keyword] + matched).compact.uniq
     end
   end
 end

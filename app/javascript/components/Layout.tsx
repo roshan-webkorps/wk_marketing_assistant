@@ -39,48 +39,80 @@ export default function Layout() {
     navigate("/sign-in");
   };
 
-  const selectedKey = navItems.find((item) => location.pathname.startsWith(item.key))?.key ?? "/dashboard";
+  const currentPage = navItems.find((item) => location.pathname.startsWith(item.key));
+  const selectedKey = currentPage?.key ?? "/dashboard";
+  const pageTitle = currentPage?.label ?? "";
 
   return (
-    <AntLayout style={{ minHeight: "100vh" }}>
+    <AntLayout style={{ height: "100vh", overflow: "hidden" }}>
       <Sider
-        collapsible
         collapsed={collapsed}
-        onCollapse={setCollapsed}
-        style={{ background: SIDEBAR_BG }}
+        collapsedWidth={64}
+        style={{ background: SIDEBAR_BG, overflow: "hidden", flexShrink: 0 }}
         trigger={null}
-        width={220}
+        width={260}
       >
-        <div
-          style={{
-            padding: collapsed ? "16px 8px" : "16px 20px",
-            borderBottom: "1px solid rgba(255,255,255,0.1)",
-            marginBottom: 8,
-          }}
-        >
-          {!collapsed && (
-            <Text style={{ color: "#fff", fontWeight: 600, fontSize: 14 }}>
-              WK Marketing
-            </Text>
-          )}
-        </div>
+        <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+          {/* Logo */}
+          <div
+            style={{
+              padding: collapsed ? "16px 8px" : "20px 24px",
+              borderBottom: "1px solid rgba(255,255,255,0.1)",
+              marginBottom: 8,
+              flexShrink: 0,
+            }}
+          >
+            {!collapsed && (
+              <div>
+                <Text style={{ color: "rgba(255,255,255,0.5)", fontSize: 10, fontWeight: 500, letterSpacing: "0.08em", textTransform: "uppercase", display: "block" }}>
+                  Webkorps
+                </Text>
+                <Text style={{ color: "#fff", fontWeight: 700, fontSize: 20, lineHeight: "28px" }}>
+                  WK Marketing
+                </Text>
+              </div>
+            )}
+          </div>
 
-        <Menu
-          mode="inline"
-          selectedKeys={[selectedKey]}
-          style={{ background: SIDEBAR_BG, borderRight: 0 }}
-          theme="dark"
-          items={navItems.map((item) => ({
-            key: item.key,
-            icon: item.icon,
-            label: item.label,
-            onClick: () => navigate(item.key),
-            style: { color: "rgba(255,255,255,0.85)" },
-          }))}
-        />
+          {/* Nav */}
+          <div style={{ flex: 1 }}>
+            <Menu
+              mode="inline"
+              selectedKeys={[selectedKey]}
+              style={{ background: SIDEBAR_BG, borderRight: 0 }}
+              theme="dark"
+              items={navItems.map((item) => ({
+                key: item.key,
+                icon: item.icon,
+                label: item.label,
+                onClick: () => navigate(item.key),
+                style: { color: "rgba(255,255,255,0.85)" },
+              }))}
+            />
+          </div>
+
+          {/* Footer: collapse toggle */}
+          <div
+            style={{
+              borderTop: "1px solid rgba(255,255,255,0.1)",
+              padding: "10px 12px",
+              flexShrink: 0,
+            }}
+          >
+            <Button
+              type="text"
+              icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+              onClick={() => setCollapsed(!collapsed)}
+              block
+              style={{ color: "rgba(255,255,255,0.6)", textAlign: "left" }}
+            >
+              {!collapsed && "Collapse"}
+            </Button>
+          </div>
+        </div>
       </Sider>
 
-      <AntLayout>
+      <AntLayout style={{ overflow: "hidden", display: "flex", flexDirection: "column" }}>
         <Header
           style={{
             background: "#fff",
@@ -90,13 +122,12 @@ export default function Layout() {
             justifyContent: "space-between",
             borderBottom: "1px solid #f0f0f0",
             height: 52,
+            flexShrink: 0,
           }}
         >
-          <Button
-            type="text"
-            icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-            onClick={() => setCollapsed(!collapsed)}
-          />
+          <Text style={{ fontSize: 25, fontWeight: 700, color: "#002b5e" }}>
+            {pageTitle}
+          </Text>
 
           <Space>
             <Avatar size="small" icon={<UserOutlined />} style={{ background: SIDEBAR_BG }} />
@@ -106,12 +137,12 @@ export default function Layout() {
               </Text>
             )}
             <Button type="text" icon={<LogoutOutlined />} onClick={handleLogout} size="small">
-              {!collapsed && "Logout"}
+              Logout
             </Button>
           </Space>
         </Header>
 
-        <Content style={{ padding: 24, background: "#f5f7fa", overflowY: "auto" }}>
+        <Content style={{ flex: 1, overflowY: "auto", padding: 24, background: "#f5f7fa" }}>
           <Outlet />
         </Content>
       </AntLayout>

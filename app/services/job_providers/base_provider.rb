@@ -13,14 +13,6 @@ module JobProviders
     def max_pages        = JobBoards::Config.max_pages
     def results_per_page = JobBoards::Config.results_per_page
 
-    # Safety-net post-filter: removes any job that didn't come back as remote
-    # even after the provider applied its native remote filter.
-    def filter_remote(jobs)
-      return jobs unless remote_only?
-
-      jobs.select { |j| j[:remote_type] == "remote" }
-    end
-
     private
 
     def normalize(raw)

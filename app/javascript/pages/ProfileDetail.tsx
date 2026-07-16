@@ -11,21 +11,38 @@ import {
   Alert,
   Tag,
   Typography,
+  Spin,
+  Tabs,
+  Popconfirm,
+  message,
   Divider,
 } from "antd";
-import { EditOutlined, SaveOutlined, CloseOutlined, DownloadOutlined } from "@ant-design/icons";
+import {
+  EditOutlined,
+  SaveOutlined,
+  CloseOutlined,
+  DownloadOutlined,
+  DeleteOutlined,
+  ArrowLeftOutlined,
+} from "@ant-design/icons";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useNavigate } from "react-router-dom";
 import { api } from "../lib/axios";
-import PageHeader from "../components/ui/PageHeader";
+import { SKILL_OPTIONS } from "../lib/skills";
 import StatusTag from "../components/StatusTag";
+import JobsTableWithDrawer, { type SharedJob } from "../components/ui/JobsTableWithDrawer";
+import ListToolbar from "../components/ui/ListToolbar";
 
 const { TextArea } = Input;
 const { Text } = Typography;
 
+// ─── Interfaces ──────────────────────────────────────────────────────────────
+
 interface Profile {
   id: number;
   name: string;
+  email: string;
+  phone: string;
   primary_skill: string;
   skills: string[];
   experience_years: number;
@@ -38,6 +55,13 @@ interface Profile {
   resume_url: string | null;
   created_at: string;
 }
+
+interface MatchedJobsResponse {
+  jobs: SharedJob[];
+  meta: { total: number; page: number; per_page: number };
+}
+
+// ─── SectionCard ─────────────────────────────────────────────────────────────
 
 type Section = "overview" | "skills" | "history" | null;
 
@@ -64,7 +88,9 @@ function SectionCard({
   return (
     <Card
       title={title}
-      style={{ marginBottom: 16 }}
+      bordered={false}
+      style={{ marginBottom: 0, boxShadow: "none" }}
+      styles={{ body: { paddingTop: 12 } }}
       extra={
         !isEditing ? (
           <Button size="small" icon={<EditOutlined />} onClick={onEdit} disabled={editingSection !== null}>
@@ -83,28 +109,45 @@ function SectionCard({
   );
 }
 
+// ─── Main component ───────────────────────────────────────────────────────────
+
 export default function ProfileDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  // Profile edit state
   const [editingSection, setEditingSection] = useState<Section>(null);
   const [overviewForm] = Form.useForm();
   const [skillsForm] = Form.useForm();
   const [historyForm] = Form.useForm();
 
+  // Matched jobs state
+  const [jobSearchField, setJobSearchField] = useState("title");
+  const [jobSearchTerm, setJobSearchTerm] = useState("");
+  const [jobPage, setJobPage] = useState(1);
+
+  // ── Queries ────────────────────────────────────────────────────────────────
+
   const { data: profile, isLoading, isError } = useQuery<Profile>({
     queryKey: ["profiles", id],
-    queryFn: async () => {
-      const res = await api.get(`/profiles/${id}`);
-      return res.data;
-    },
+    queryFn: async () => (await api.get(`/profiles/${id}`)).data,
   });
 
-  const updateMutation = useMutation({
-    mutationFn: async (values: Partial<Profile>) => {
-      const res = await api.patch(`/profiles/${id}`, values);
-      return res.data;
+  const { data: matchedData, isLoading: matchLoading } = useQuery<MatchedJobsResponse>({
+    queryKey: ["profiles", id, "matched_jobs", { field: jobSearchField, q: jobSearchTerm, page: jobPage }],
+    queryFn: async () => {
+      const params: Record<string, string | number> = { page: jobPage };
+      if (jobSearchTerm) { params.q = jobSearchTerm; params.search_field = jobSearchField; }
+      return (await api.get(`/profiles/${id}/matched_jobs`, { params })).data;
     },
+    enabled: !!profile,
+  });
+
+  // ── Mutations ──────────────────────────────────────────────────────────────
+
+  const updateMutation = useMutation({
+    mutationFn: async (values: Partial<Profile>) => (await api.patch(`/profiles/${id}`, values)).data,
     onSuccess: (updated) => {
       queryClient.setQueryData(["profiles", id], updated);
       queryClient.invalidateQueries({ queryKey: ["profiles"] });
@@ -112,6 +155,41 @@ export default function ProfileDetail() {
       setEditingSection(null);
     },
   });
+
+  const archiveMutation = useMutation({
+    mutationFn: async () => (await api.patch(`/profiles/${id}`, { status: "archived" })).data,
+    onSuccess: (updated) => {
+      queryClient.setQueryData(["profiles", id], updated);
+      queryClient.invalidateQueries({ queryKey: ["profiles"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      message.success("Profile archived");
+    },
+    onError: () => message.error("Failed to archive profile"),
+  });
+
+  const activateMutation = useMutation({
+    mutationFn: async () => (await api.patch(`/profiles/${id}`, { status: "active" })).data,
+    onSuccess: (updated) => {
+      queryClient.setQueryData(["profiles", id], updated);
+      queryClient.invalidateQueries({ queryKey: ["profiles"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      message.success("Profile activated");
+    },
+    onError: () => message.error("Failed to activate profile"),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async () => api.delete(`/profiles/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["profiles"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      message.success("Profile deleted");
+      navigate("/profiles");
+    },
+    onError: () => message.error("Failed to delete profile"),
+  });
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
 
   const startEdit = (section: Section, form: ReturnType<typeof Form.useForm>[0]) => {
     if (!profile) return;
@@ -121,27 +199,15 @@ export default function ProfileDetail() {
 
   const cancelEdit = () => setEditingSection(null);
 
-  if (isLoading) return <div style={{ padding: 40, textAlign: "center" }}>Loading…</div>;
+  // ── Guards ─────────────────────────────────────────────────────────────────
+
+  if (isLoading) return <div style={{ padding: 40, textAlign: "center" }}><Spin size="large" /></div>;
   if (isError || !profile) return <Alert type="error" message="Profile not found" />;
 
-  return (
-    <div style={{ maxWidth: 800, margin: "0 auto" }}>
-      <PageHeader
-        title={profile.name || "Unnamed Profile"}
-        subtitle={`Created ${new Date(profile.created_at).toLocaleDateString()}`}
-        actions={
-          <Space>
-            <StatusTag status={profile.status} />
-            <StatusTag status={profile.parse_status} />
-            {profile.resume_url && (
-              <Button icon={<DownloadOutlined />} href={profile.resume_url} target="_blank">
-                Resume
-              </Button>
-            )}
-          </Space>
-        }
-      />
+  // ── Tab content ───────────────────────────────────────────────────────────
 
+  const profileDetailsTab = (
+    <div>
       {/* Overview */}
       <SectionCard
         title="Overview"
@@ -153,11 +219,13 @@ export default function ProfileDetail() {
         saving={updateMutation.isPending}
       >
         {editingSection !== "overview" ? (
-          <Descriptions column={2} size="small" bordered>
-            <Descriptions.Item label="Name" span={2}>{profile.name || <Text type="secondary">—</Text>}</Descriptions.Item>
+          <Descriptions column={2} size="small" bordered labelStyle={{ width: 200 }}>
+            <Descriptions.Item label="Full Name">{profile.name || <Text type="secondary">—</Text>}</Descriptions.Item>
+            <Descriptions.Item label="Location">{profile.location || <Text type="secondary">—</Text>}</Descriptions.Item>
+            <Descriptions.Item label="Email">{profile.email || <Text type="secondary">—</Text>}</Descriptions.Item>
+            <Descriptions.Item label="Phone">{profile.phone || <Text type="secondary">—</Text>}</Descriptions.Item>
             <Descriptions.Item label="Primary Skill">{profile.primary_skill || <Text type="secondary">—</Text>}</Descriptions.Item>
             <Descriptions.Item label="Experience">{profile.experience_years ? `${profile.experience_years} yrs` : <Text type="secondary">—</Text>}</Descriptions.Item>
-            <Descriptions.Item label="Location" span={2}>{profile.location || <Text type="secondary">—</Text>}</Descriptions.Item>
             <Descriptions.Item label="Education" span={2}>{profile.education || <Text type="secondary">—</Text>}</Descriptions.Item>
           </Descriptions>
         ) : (
@@ -166,14 +234,20 @@ export default function ProfileDetail() {
               <Form.Item name="name" label="Full Name" rules={[{ required: true }]}>
                 <Input />
               </Form.Item>
+              <Form.Item name="location" label="Location">
+                <Input />
+              </Form.Item>
+              <Form.Item name="email" label="Email" rules={[{ type: "email", message: "Enter a valid email" }]}>
+                <Input />
+              </Form.Item>
+              <Form.Item name="phone" label="Phone">
+                <Input />
+              </Form.Item>
               <Form.Item name="primary_skill" label="Primary Skill">
                 <Input />
               </Form.Item>
               <Form.Item name="experience_years" label="Experience (years)">
                 <InputNumber min={0} max={50} style={{ width: "100%" }} />
-              </Form.Item>
-              <Form.Item name="location" label="Location">
-                <Input />
               </Form.Item>
             </div>
             <Form.Item name="education" label="Education">
@@ -182,6 +256,8 @@ export default function ProfileDetail() {
           </Form>
         )}
       </SectionCard>
+
+      <Divider style={{ margin: "0 24px", width: "auto" }} />
 
       {/* Skills & Certifications */}
       <SectionCard
@@ -194,7 +270,7 @@ export default function ProfileDetail() {
         saving={updateMutation.isPending}
       >
         {editingSection !== "skills" ? (
-          <Descriptions column={1} size="small" bordered>
+          <Descriptions column={1} size="small" bordered labelStyle={{ width: 200 }}>
             <Descriptions.Item label="Skills">
               {profile.skills?.length
                 ? profile.skills.map((s) => <Tag key={s} style={{ margin: "2px" }}>{s}</Tag>)
@@ -210,7 +286,7 @@ export default function ProfileDetail() {
           <Form form={skillsForm} layout="vertical" onFinish={updateMutation.mutate}>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 24px" }}>
               <Form.Item name="skills" label="Skills">
-                <Select mode="tags" tokenSeparators={[","]} placeholder="Add skills…" />
+                <Select mode="multiple" placeholder="Select skills…" options={SKILL_OPTIONS} />
               </Form.Item>
               <Form.Item name="certifications" label="Certifications">
                 <Select mode="tags" tokenSeparators={[","]} placeholder="Add certifications…" />
@@ -219,6 +295,8 @@ export default function ProfileDetail() {
           </Form>
         )}
       </SectionCard>
+
+      <Divider style={{ margin: "0 24px", width: "auto" }} />
 
       {/* Work History */}
       <SectionCard
@@ -242,17 +320,121 @@ export default function ProfileDetail() {
           </Form>
         )}
       </SectionCard>
+    </div>
+  );
 
-      {/* Job Matching placeholder */}
-      <Card title="Job Matching">
-        <Text type="secondary">Matching wired in Phase 4</Text>
-        <div style={{ marginTop: 12 }}>
-          <Button disabled>Find Matching Jobs</Button>
+  const matchedJobsTab = (
+    <div>
+      <ListToolbar
+        searchFields={[
+          { value: "title", label: "Title" },
+          { value: "company", label: "Company" },
+        ]}
+        onSearch={(field, term) => { setJobSearchField(field); setJobSearchTerm(term); setJobPage(1); }}
+        resultCount={matchedData?.meta.total}
+        resultLabel="match"
+      />
+
+      <JobsTableWithDrawer
+        jobs={matchedData?.jobs ?? []}
+        loading={matchLoading}
+        total={matchedData?.meta?.total ?? 0}
+        page={jobPage}
+        onPageChange={setJobPage}
+        emptyText={
+          matchLoading ? " " : (
+            <div style={{ padding: "24px 0", color: "#999", fontSize: 13 }}>
+              No matching jobs found. Make sure the profile has skills set.
+            </div>
+          )
+        }
+      />
+    </div>
+  );
+
+  // ── Render ────────────────────────────────────────────────────────────────
+
+  const isArchived = profile.status === "archived";
+
+  return (
+    <div>
+      {/* Page header */}
+      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16, flexWrap: "wrap" }}>
+        <Button
+          icon={<ArrowLeftOutlined />}
+          style={{ borderRadius: 6 }}
+          onClick={() => navigate("/profiles")}
+        >
+          Back
+        </Button>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flex: 1, minWidth: 0 }}>
+          <span style={{ fontSize: 18, fontWeight: 700, color: "#002b5e" }}>
+            {profile.name || "Unnamed Profile"}
+          </span>
+          <StatusTag status={profile.status} />
         </div>
-      </Card>
 
-      <Divider />
-      <Button onClick={() => navigate("/profiles")}>← Back to Profiles</Button>
+        <Space>
+          {profile.resume_url && (
+            <Button icon={<DownloadOutlined />} style={{ borderRadius: 6 }} href={profile.resume_url} target="_blank">
+              Resume
+            </Button>
+          )}
+
+          {isArchived ? (
+            <Button
+              type="primary"
+              style={{ borderRadius: 6 }}
+              loading={activateMutation.isPending}
+              onClick={() => activateMutation.mutate()}
+            >
+              Activate
+            </Button>
+          ) : (
+            <Button
+              style={{ borderRadius: 6 }}
+              loading={archiveMutation.isPending}
+              onClick={() => archiveMutation.mutate()}
+            >
+              Archive
+            </Button>
+          )}
+
+          <Popconfirm
+            title="Delete this profile?"
+            description="This cannot be undone."
+            okText="Delete"
+            okButtonProps={{ danger: true }}
+            onConfirm={() => deleteMutation.mutate()}
+            placement="bottomLeft"
+          >
+            <Button danger icon={<DeleteOutlined />} style={{ borderRadius: 6 }} loading={deleteMutation.isPending}>
+              Delete
+            </Button>
+          </Popconfirm>
+        </Space>
+      </div>
+
+      {/* Content card with tabs */}
+      <Card style={{ borderRadius: 8 }} styles={{ body: { padding: 0 } }}>
+        <Tabs
+          defaultActiveKey="details"
+          style={{ padding: "0 24px" }}
+          items={[
+            {
+              key: "details",
+              label: "Profile Details",
+              children: <div style={{ padding: "8px 0 24px" }}>{profileDetailsTab}</div>,
+            },
+            {
+              key: "jobs",
+              label: `Matched Jobs${matchedData ? ` (${matchedData.meta.total})` : ""}`,
+              children: <div style={{ padding: "8px 0 24px" }}>{matchedJobsTab}</div>,
+            },
+          ]}
+        />
+      </Card>
     </div>
   );
 }

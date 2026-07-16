@@ -29,8 +29,10 @@ module ProfileParser
     end
 
     def build_prompt(text)
-      template = File.read(PROMPT_PATH)
-      template.gsub("{{resume_text}}", text)
+      skill_list = JobBoards::Config::KEYWORDS.map { |k| "\"#{k}\"" }.join(", ")
+      File.read(PROMPT_PATH)
+          .gsub("{{skill_options}}", skill_list)
+          .gsub("{{resume_text}}", text)
     end
 
     def parse_response(raw)

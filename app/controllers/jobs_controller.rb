@@ -1,7 +1,10 @@
 class JobsController < ApplicationController
   def index
     jobs = Job.active
-    jobs = jobs.search(params[:q]) if params[:q].present?
+    if params[:q].present?
+      col = { "title" => "title", "company" => "company" }[params[:search_field].to_s]
+      jobs = jobs.where("#{col} ILIKE ?", "%#{params[:q]}%") if col
+    end
     jobs = jobs.where(source: params[:source]) if params[:source].present?
     jobs = jobs.where(employment_type: params[:employment_type]) if params[:employment_type].present?
     jobs = jobs.where(remote_type: params[:remote_type]) if params[:remote_type].present?

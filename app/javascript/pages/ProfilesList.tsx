@@ -1,19 +1,20 @@
 import React, { useState } from "react";
-import { Table, Button, Select, Popconfirm, Space, Typography } from "antd";
+import { Table, Button, Select, Card, Typography } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { api } from "../lib/axios";
-import PageHeader from "../components/ui/PageHeader";
 import ListToolbar from "../components/ui/ListToolbar";
 import StatusTag from "../components/StatusTag";
 import TableEmptyState from "../components/ui/TableEmptyState";
+import ProfileNewModal from "../components/ProfileNewModal";
 
 const { Text } = Typography;
 
 interface Profile {
   id: number;
   name: string;
+  email: string;
   primary_skill: string;
   experience_years: number;
   location: string;
@@ -29,25 +30,21 @@ interface ProfilesResponse {
 
 export default function ProfilesList() {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const [search, setSearch] = useState("");
+  const [searchField, setSearchField] = useState("name");
+  const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
   const [page, setPage] = useState(1);
+  const [newModalOpen, setNewModalOpen] = useState(false);
 
   const { data, isLoading } = useQuery<ProfilesResponse>({
-    queryKey: ["profiles", { search, status: statusFilter, page }],
+    queryKey: ["profiles", { searchField, searchTerm, status: statusFilter, page }],
     queryFn: async () => {
       const params: Record<string, string | number> = { page };
-      if (search) params.search = search;
+      if (searchTerm) { params.q = searchTerm; params.search_field = searchField; }
       if (statusFilter) params.status = statusFilter;
       const res = await api.get("/profiles", { params });
       return res.data;
     },
-  });
-
-  const archiveMutation = useMutation({
-    mutationFn: (id: number) => api.patch(`/profiles/${id}/archive`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["profiles"] }),
   });
 
   const columns = [
@@ -60,6 +57,12 @@ export default function ProfilesList() {
           {name || <Text type="secondary">Unnamed</Text>}
         </Button>
       ),
+    },
+    {
+      title: "Email",
+      dataIndex: "email",
+      key: "email",
+      render: (v: string) => v || <Text type="secondary">—</Text>,
     },
     {
       title: "Primary Skill",
@@ -88,104 +91,79 @@ export default function ProfilesList() {
       render: (v: string) => <StatusTag status={v} />,
     },
     {
-      title: "Parse",
-      dataIndex: "parse_status",
-      key: "parse_status",
-      width: 120,
-      render: (v: string) => <StatusTag status={v} />,
-    },
-    {
       title: "Created",
       dataIndex: "created_at",
       key: "created_at",
       width: 120,
       render: (v: string) => new Date(v).toLocaleDateString(),
     },
-    {
-      title: "",
-      key: "actions",
-      width: 140,
-      render: (_: unknown, record: Profile) => (
-        <Space>
-          <Button size="small" onClick={() => navigate(`/profiles/${record.id}`)}>
-            View
-          </Button>
-          {record.status === "active" && (
-            <Popconfirm
-              title="Archive this profile?"
-              onConfirm={() => archiveMutation.mutate(record.id)}
-              okText="Archive"
-              okButtonProps={{ danger: true }}
-            >
-              <Button size="small" danger>
-                Archive
-              </Button>
-            </Popconfirm>
-          )}
-        </Space>
-      ),
-    },
   ];
 
   return (
     <div>
-      <PageHeader
-        title="Profiles"
-        subtitle="Manage consultant profiles"
-        actions={
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate("/profiles/new")}>
+      <ProfileNewModal open={newModalOpen} onClose={() => setNewModalOpen(false)} />
+
+      <Card
+        style={{ borderRadius: 8 }}
+        extra={
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setNewModalOpen(true)}>
             New Profile
           </Button>
         }
-      />
-
-      <ListToolbar
-        search={search}
-        onSearchChange={(v) => { setSearch(v); setPage(1); }}
-        searchPlaceholder="Search name, skill, location…"
-        filters={
-          <Select
-            placeholder="All statuses"
-            allowClear
-            style={{ width: 140 }}
-            value={statusFilter}
-            onChange={(v) => { setStatusFilter(v); setPage(1); }}
-            options={[
-              { label: "Active", value: "active" },
-              { label: "Archived", value: "archived" },
-            ]}
-          />
-        }
-        resultCount={data?.meta?.total}
-        resultLabel="profile"
-      />
-
-      <Table
-        size="small"
-        columns={columns}
-        dataSource={data?.profiles ?? []}
-        rowKey="id"
-        loading={isLoading}
-        locale={{
-          emptyText: (
-            <TableEmptyState
-              description="No profiles yet"
-              action={
-                <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate("/profiles/new")}>
-                  Upload First Resume
-                </Button>
-              }
+      >
+        <ListToolbar
+          searchFields={[
+            { value: "name", label: "Name" },
+            { value: "email", label: "Email" },
+            { value: "primary_skill", label: "Skill" },
+            { value: "location", label: "Location" },
+          ]}
+          onSearch={(field, term) => { setSearchField(field); setSearchTerm(term); setPage(1); }}
+          filters={
+            <Select
+              placeholder="All statuses"
+              allowClear
+              style={{ width: 140 }}
+              value={statusFilter}
+              onChange={(v) => { setStatusFilter(v); setPage(1); }}
+              options={[
+                { label: "Active", value: "active" },
+                { label: "Archived", value: "archived" },
+              ]}
             />
-          ),
-        }}
-        pagination={{
-          current: page,
-          pageSize: 25,
-          total: data?.meta?.total ?? 0,
-          onChange: setPage,
-          showSizeChanger: false,
-        }}
-      />
+          }
+          resultCount={data?.meta?.total}
+          resultLabel="profile"
+        />
+
+
+        <Table
+          size="small"
+          columns={columns}
+          dataSource={data?.profiles ?? []}
+          rowKey="id"
+          loading={isLoading}
+          locale={{
+            emptyText: (
+              <TableEmptyState
+                description="No profiles yet"
+                action={
+                  <Button type="primary" icon={<PlusOutlined />} onClick={() => setNewModalOpen(true)}>
+                    Upload First Resume
+                  </Button>
+                }
+              />
+            ),
+          }}
+          pagination={{
+            current: page,
+            pageSize: 25,
+            total: data?.meta?.total ?? 0,
+            onChange: setPage,
+            showSizeChanger: false,
+          }}
+        />
+      </Card>
     </div>
   );
 }

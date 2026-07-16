@@ -1,5 +1,5 @@
 class JobImporter
-  TRACKED_FIELDS = %i[title company location description apply_url employment_type remote_type].freeze
+  TRACKED_FIELDS = %i[title company location description apply_url employment_type remote_type skills].freeze
 
   def self.call(jobs)
     new(jobs).call

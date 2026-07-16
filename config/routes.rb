@@ -11,7 +11,7 @@ Rails.application.routes.draw do
     get "/me",        to: "me#show"
     get "/dashboard", to: "dashboard#show"
 
-    resources :profiles, only: %i[index show create update] do
+    resources :profiles, only: %i[index show create update destroy] do
       member do
         patch :archive
         get :matched_jobs

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_14_183347) do
+ActiveRecord::Schema[8.1].define(version: 2026_07_16_112029) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -55,6 +55,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_14_183347) do
     t.datetime "posted_at"
     t.jsonb "raw_data", default: {}
     t.string "remote_type"
+    t.string "skills", default: [], array: true
     t.string "source", null: false
     t.string "status", default: "active", null: false
     t.string "title", null: false
@@ -68,16 +69,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_14_183347) do
     t.string "certifications", default: [], array: true
     t.datetime "created_at", null: false
     t.string "education", default: ""
+    t.string "email", default: ""
     t.integer "experience_years", default: 0
     t.string "location", default: ""
     t.string "name", default: "", null: false
     t.string "parse_status", default: "pending", null: false
+    t.string "phone", default: ""
     t.string "primary_skill", default: ""
     t.string "skills", default: [], array: true
     t.string "status", default: "active", null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.text "work_history", default: ""
+    t.index "user_id, lower((email)::text)", name: "index_profiles_on_user_id_and_email", unique: true, where: "((email IS NOT NULL) AND ((email)::text <> ''::text))"
     t.index ["parse_status"], name: "index_profiles_on_parse_status"
     t.index ["status"], name: "index_profiles_on_status"
     t.index ["user_id"], name: "index_profiles_on_user_id"
