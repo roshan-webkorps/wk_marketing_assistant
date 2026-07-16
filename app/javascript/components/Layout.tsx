@@ -9,7 +9,7 @@ import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
 } from "@ant-design/icons";
-import { useNavigate, useLocation, Outlet } from "react-router-dom";
+import { useNavigate, useLocation, Outlet, Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getCurrentUser } from "../lib/auth";
 import { api } from "../lib/axios";
@@ -23,7 +23,7 @@ const navItems = [
   { key: "/dashboard", icon: <DashboardOutlined />, label: "Dashboard" },
   { key: "/profiles", icon: <UserOutlined />, label: "Profiles" },
   { key: "/jobs", icon: <ProjectOutlined />, label: "Jobs" },
-  { key: "/applications", icon: <FileTextOutlined />, label: "Applications" },
+  { key: "/applications", icon: <FileTextOutlined />, label: "Job Applications" },
 ];
 
 export default function Layout() {
@@ -63,14 +63,11 @@ export default function Layout() {
             }}
           >
             {!collapsed && (
-              <div>
-                <Text style={{ color: "rgba(255,255,255,0.5)", fontSize: 10, fontWeight: 500, letterSpacing: "0.08em", textTransform: "uppercase", display: "block" }}>
-                  Webkorps
-                </Text>
+              <Link to="/dashboard" style={{ textDecoration: "none", display: "block" }}>
                 <Text style={{ color: "#fff", fontWeight: 700, fontSize: 20, lineHeight: "28px" }}>
                   WK Marketing
                 </Text>
-              </div>
+              </Link>
             )}
           </div>
 
@@ -84,8 +81,7 @@ export default function Layout() {
               items={navItems.map((item) => ({
                 key: item.key,
                 icon: item.icon,
-                label: item.label,
-                onClick: () => navigate(item.key),
+                label: <Link to={item.key} style={{ color: "inherit" }}>{item.label}</Link>,
                 style: { color: "rgba(255,255,255,0.85)" },
               }))}
             />

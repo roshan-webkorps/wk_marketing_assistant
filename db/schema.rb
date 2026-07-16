@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_16_112029) do
+ActiveRecord::Schema[8.1].define(version: 2026_07_16_150001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -42,6 +42,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_16_112029) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "application_status_logs", force: :cascade do |t|
+    t.bigint "application_id", null: false
+    t.string "changed_by"
+    t.datetime "created_at", null: false
+    t.string "from_status"
+    t.text "note"
+    t.string "to_status", null: false
+    t.datetime "updated_at", null: false
+    t.index ["application_id"], name: "index_application_status_logs_on_application_id"
+  end
+
+  create_table "applications", force: :cascade do |t|
+    t.datetime "applied_at"
+    t.string "cover_letter_generation_status"
+    t.datetime "created_at", null: false
+    t.bigint "job_id", null: false
+    t.text "notes"
+    t.string "notes_updated_by"
+    t.bigint "profile_id", null: false
+    t.string "resume_generation_status"
+    t.string "status", default: "saved", null: false
+    t.datetime "updated_at", null: false
+    t.index ["job_id"], name: "index_applications_on_job_id"
+    t.index ["profile_id", "job_id"], name: "index_applications_on_profile_id_and_job_id", unique: true
+    t.index ["profile_id"], name: "index_applications_on_profile_id"
+  end
+
   create_table "jobs", force: :cascade do |t|
     t.string "apply_url"
     t.string "company"
@@ -50,6 +77,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_16_112029) do
     t.string "employment_type"
     t.datetime "expires_at"
     t.string "external_id", null: false
+    t.text "full_description"
     t.datetime "last_synced_at"
     t.string "location"
     t.datetime "posted_at"
@@ -101,5 +129,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_16_112029) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "application_status_logs", "applications"
+  add_foreign_key "applications", "jobs"
+  add_foreign_key "applications", "profiles"
   add_foreign_key "profiles", "users"
 end

@@ -79,6 +79,9 @@ GEM
     addressable (2.9.0)
       public_suffix (>= 2.0.2, < 8.0)
     afm (1.0.0)
+    annotaterb (4.22.0)
+      activerecord (>= 6.0.0)
+      activesupport (>= 6.0.0)
     ast (2.4.3)
     aws-eventstream (1.4.0)
     aws-partitions (1.1268.0)
@@ -124,6 +127,10 @@ GEM
       rack-test (>= 0.6.3)
       regexp_parser (>= 1.5, < 3.0)
       xpath (~> 3.2)
+    caracal (1.4.1)
+      nokogiri (~> 1.6)
+      rubyzip (~> 1.1)
+      tilt (>= 1.4)
     chronic (0.10.2)
     concurrent-ruby (1.3.7)
     connection_pool (3.0.2)
@@ -238,6 +245,7 @@ GEM
     parser (3.3.11.1)
       ast (~> 2.4.1)
       racc
+    pdf-core (0.9.0)
     pdf-reader (2.15.1)
       Ascii85 (>= 1.0, < 3.0, != 2.0.0)
       afm (>= 0.2.1, < 2)
@@ -252,6 +260,11 @@ GEM
     pg (1.6.3-x86_64-linux-musl)
     pp (0.6.4)
       prettyprint
+    prawn (2.4.0)
+      pdf-core (~> 0.9.0)
+      ttfunk (~> 1.7)
+    prawn-table (0.2.2)
+      prawn (>= 1.3.0, < 3.0.0)
     prettyprint (0.2.0)
     prism (1.9.0)
     propshaft (1.3.2)
@@ -348,7 +361,7 @@ GEM
     ruby-vips (2.3.0)
       ffi (~> 1.12)
       logger
-    rubyzip (3.4.1)
+    rubyzip (1.3.0)
     securerandom (0.4.1)
     selenium-webdriver (4.46.0)
       base64 (~> 0.2)
@@ -368,6 +381,7 @@ GEM
     thruster (0.1.22-aarch64-linux)
     thruster (0.1.22-x86_64-darwin)
     thruster (0.1.22-x86_64-linux)
+    tilt (2.8.0)
     timeout (0.6.1)
     tsort (0.2.0)
     ttfunk (1.7.0)
@@ -405,6 +419,7 @@ PLATFORMS
   x86_64-linux-musl
 
 DEPENDENCIES
+  annotaterb
   aws-sdk-bedrockruntime
   aws-sdk-s3
   bcrypt (~> 3.1.7)
@@ -412,6 +427,7 @@ DEPENDENCIES
   brakeman
   bundler-audit
   capybara
+  caracal
   debug
   dotenv-rails
   httparty
@@ -420,6 +436,8 @@ DEPENDENCIES
   kamal
   pdf-reader
   pg (~> 1.1)
+  prawn
+  prawn-table
   propshaft
   puma (>= 5.0)
   rails (~> 8.1.2)

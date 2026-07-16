@@ -10,6 +10,8 @@ import Dashboard from "./pages/Dashboard";
 import ProfilesList from "./pages/ProfilesList";
 import ProfileDetail from "./pages/ProfileDetail";
 import JobsList from "./pages/JobsList";
+import ApplicationsList from "./pages/ApplicationsList";
+import ApplicationDetail from "./pages/ApplicationDetail";
 
 const theme = {
   token: {
@@ -39,6 +41,8 @@ export default function App() {
               <Route path="profiles" element={<ProfilesList />} />
               <Route path="profiles/:id" element={<ProfileDetail />} />
               <Route path="jobs" element={<JobsList />} />
+              <Route path="applications" element={<ApplicationsList />} />
+              <Route path="applications/:id" element={<ApplicationDetail />} />
             </Route>
 
             <Route path="*" element={<Navigate to="/dashboard" replace />} />

@@ -8,8 +8,11 @@ import {
   Tooltip,
   Typography,
   Button,
+  Spin,
 } from "antd";
-import { LinkOutlined } from "@ant-design/icons";
+import { LinkOutlined, SendOutlined } from "@ant-design/icons";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../../lib/axios";
 
 const { Text, Paragraph } = Typography;
 
@@ -20,6 +23,7 @@ export interface SharedJob {
   company: string;
   location?: string;
   description?: string;
+  full_description?: string;
   apply_url?: string;
   employment_type: string;
   employment_type_label?: string | null;
@@ -37,6 +41,8 @@ interface Props {
   page: number;
   onPageChange: (page: number) => void;
   emptyText?: React.ReactNode;
+  onApply?: (job: SharedJob) => void;
+  applyLoading?: boolean;
 }
 
 const SOURCE_LABELS: Record<string, string> = { dice: "Dice" };
@@ -53,8 +59,15 @@ function displayType(job: SharedJob): string {
   return job.employment_type_label ?? EMPLOYMENT_LABELS[job.employment_type] ?? job.employment_type ?? "—";
 }
 
-export default function JobsTableWithDrawer({ jobs, loading, total, page, onPageChange, emptyText }: Props) {
+export default function JobsTableWithDrawer({ jobs, loading, total, page, onPageChange, emptyText, onApply, applyLoading }: Props) {
   const [selectedJob, setSelectedJob] = useState<SharedJob | null>(null);
+
+  const { data: jobDetail, isLoading: detailLoading } = useQuery<SharedJob>({
+    queryKey: ["jobs", selectedJob?.id],
+    queryFn: () => api.get(`/jobs/${selectedJob!.id}.json`).then((r) => r.data),
+    enabled: !!selectedJob,
+    staleTime: 0,
+  });
 
   const columns = [
     {
@@ -138,6 +151,20 @@ export default function JobsTableWithDrawer({ jobs, loading, total, page, onPage
         }}
         open={!!selectedJob}
         onClose={() => setSelectedJob(null)}
+        footer={
+          onApply && selectedJob ? (
+            <div style={{ textAlign: "right" }}>
+              <Button
+                type="primary"
+                icon={<SendOutlined />}
+                loading={applyLoading}
+                onClick={() => { onApply(selectedJob); setSelectedJob(null); }}
+              >
+                Apply with this Profile
+              </Button>
+            </div>
+          ) : undefined
+        }
       >
         {selectedJob && (
           <div style={{ flex: 1, overflowY: "auto", padding: 24, minHeight: 0 }}>
@@ -169,13 +196,23 @@ export default function JobsTableWithDrawer({ jobs, loading, total, page, onPage
               <Text style={{ fontSize: 12, fontWeight: 600, color: "#888" }}>Summary</Text>
             </Divider>
 
-            {selectedJob.description ? (
-              <Paragraph style={{ fontSize: 13, lineHeight: 1.75, color: "#333", whiteSpace: "pre-wrap" }}>
-                {selectedJob.description}
-              </Paragraph>
-            ) : (
-              <Text type="secondary">No summary available.</Text>
-            )}
+            {detailLoading ? (
+              <div style={{ textAlign: "center", padding: "24px 0" }}>
+                <Spin size="small" />
+              </div>
+            ) : (() => {
+              const desc = jobDetail?.full_description || jobDetail?.description || selectedJob.description;
+              return desc ? (
+                <Paragraph
+                  ellipsis={{ rows: 8, expandable: true, symbol: "Show more" }}
+                  style={{ fontSize: 13, lineHeight: 1.75, color: "#333", whiteSpace: "pre-wrap", textAlign: "justify" }}
+                >
+                  {desc}
+                </Paragraph>
+              ) : (
+                <Text type="secondary">No summary available.</Text>
+              );
+            })()}
           </div>
         )}
       </Drawer>

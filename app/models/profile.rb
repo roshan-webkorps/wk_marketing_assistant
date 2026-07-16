@@ -1,3 +1,35 @@
+# == Schema Information
+#
+# Table name: profiles
+#
+#  id               :bigint           not null, primary key
+#  certifications   :string           default([]), is an Array
+#  education        :string           default("")
+#  email            :string           default("")
+#  experience_years :integer          default(0)
+#  location         :string           default("")
+#  name             :string           default(""), not null
+#  parse_status     :string           default("pending"), not null
+#  phone            :string           default("")
+#  primary_skill    :string           default("")
+#  skills           :string           default([]), is an Array
+#  status           :string           default("active"), not null
+#  work_history     :text             default("")
+#  created_at       :datetime         not null
+#  updated_at       :datetime         not null
+#  user_id          :bigint           not null
+#
+# Indexes
+#
+#  index_profiles_on_parse_status       (parse_status)
+#  index_profiles_on_status             (status)
+#  index_profiles_on_user_id            (user_id)
+#  index_profiles_on_user_id_and_email  (user_id, lower((email)::text)) UNIQUE WHERE ((email IS NOT NULL) AND ((email)::text <> ''::text))
+#
+# Foreign Keys
+#
+#  fk_rails_...  (user_id => users.id)
+#
 class Profile < ApplicationRecord
   belongs_to :user
   has_one_attached :resume

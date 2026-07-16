@@ -26,12 +26,13 @@ import {
   ArrowLeftOutlined,
 } from "@ant-design/icons";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
 import { api } from "../lib/axios";
 import { SKILL_OPTIONS } from "../lib/skills";
 import StatusTag from "../components/StatusTag";
 import JobsTableWithDrawer, { type SharedJob } from "../components/ui/JobsTableWithDrawer";
 import ListToolbar from "../components/ui/ListToolbar";
+import ApplicationsTable, { type ApplicationRow } from "../components/ui/ApplicationsTable";
 
 const { TextArea } = Input;
 const { Text } = Typography;
@@ -58,6 +59,11 @@ interface Profile {
 
 interface MatchedJobsResponse {
   jobs: SharedJob[];
+  meta: { total: number; page: number; per_page: number };
+}
+
+interface ApplicationsResponse {
+  applications: ApplicationRow[];
   meta: { total: number; page: number; per_page: number };
 }
 
@@ -114,7 +120,13 @@ function SectionCard({
 export default function ProfileDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
+
+  // Tab state — restored from router state when navigating back
+  const [activeTab, setActiveTab] = useState<string>(
+    (location.state as { tab?: string } | null)?.tab ?? "details"
+  );
 
   // Profile edit state
   const [editingSection, setEditingSection] = useState<Section>(null);
@@ -126,6 +138,10 @@ export default function ProfileDetail() {
   const [jobSearchField, setJobSearchField] = useState("title");
   const [jobSearchTerm, setJobSearchTerm] = useState("");
   const [jobPage, setJobPage] = useState(1);
+
+  // Applications state
+  const [appStatusFilter, setAppStatusFilter] = useState<string | undefined>(undefined);
+  const [appPage, setAppPage] = useState(1);
 
   // ── Queries ────────────────────────────────────────────────────────────────
 
@@ -140,6 +156,16 @@ export default function ProfileDetail() {
       const params: Record<string, string | number> = { page: jobPage };
       if (jobSearchTerm) { params.q = jobSearchTerm; params.search_field = jobSearchField; }
       return (await api.get(`/profiles/${id}/matched_jobs`, { params })).data;
+    },
+    enabled: !!profile,
+  });
+
+  const { data: appsData, isLoading: appsLoading } = useQuery<ApplicationsResponse>({
+    queryKey: ["applications", { profile_id: id, status: appStatusFilter, page: appPage }],
+    queryFn: async () => {
+      const params: Record<string, string | number> = { page: appPage, profile_id: id! };
+      if (appStatusFilter) params.status = appStatusFilter;
+      return (await api.get("/applications.json", { params })).data;
     },
     enabled: !!profile,
   });
@@ -187,6 +213,19 @@ export default function ProfileDetail() {
       navigate("/profiles");
     },
     onError: () => message.error("Failed to delete profile"),
+  });
+
+  const applyMutation = useMutation({
+    mutationFn: async (jobId: number) =>
+      api.post("/applications.json", { profile_id: Number(id), job_id: jobId }),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["applications"] });
+      const appId = res.data.id;
+      message.success("Job application created");
+      navigate(`/applications/${appId}`);
+    },
+    onError: (err: any) =>
+      message.error(err.response?.data?.errors?.[0] || "Failed to create application"),
   });
 
   // ── Helpers ────────────────────────────────────────────────────────────────
@@ -341,12 +380,58 @@ export default function ProfileDetail() {
         total={matchedData?.meta?.total ?? 0}
         page={jobPage}
         onPageChange={setJobPage}
+        onApply={(job) => applyMutation.mutate(job.id)}
+        applyLoading={applyMutation.isPending}
         emptyText={
           matchLoading ? " " : (
             <div style={{ padding: "24px 0", color: "#999", fontSize: 13 }}>
               No matching jobs found. Make sure the profile has skills set.
             </div>
           )
+        }
+      />
+    </div>
+  );
+
+  const STATUS_OPTIONS = [
+    { label: "Saved", value: "saved" },
+    { label: "Resume Generated", value: "resume_generated" },
+    { label: "Applied", value: "applied" },
+    { label: "Interview", value: "interview" },
+    { label: "Offer", value: "offer" },
+    { label: "Rejected", value: "rejected" },
+    { label: "Closed", value: "closed" },
+  ];
+
+  const applicationsTab = (
+    <div>
+      <ListToolbar
+        filters={
+          <Select
+            placeholder="All statuses"
+            allowClear
+            style={{ width: 180 }}
+            value={appStatusFilter}
+            onChange={(v) => { setAppStatusFilter(v); setAppPage(1); }}
+            options={STATUS_OPTIONS}
+          />
+        }
+        resultCount={appsData?.meta?.total}
+        resultLabel="application"
+      />
+      <ApplicationsTable
+        applications={appsData?.applications ?? []}
+        loading={appsLoading}
+        total={appsData?.meta?.total ?? 0}
+        page={appPage}
+        onPageChange={setAppPage}
+        hideProfileColumn
+        fromPath={`/profiles/${id}`}
+        fromTab="applications"
+        emptyText={
+          <div style={{ padding: "24px 0", color: "#999", fontSize: 13 }}>
+            No applications yet. Go to Matched Jobs and click Apply to create one.
+          </div>
         }
       />
     </div>
@@ -363,7 +448,7 @@ export default function ProfileDetail() {
         <Button
           icon={<ArrowLeftOutlined />}
           style={{ borderRadius: 6 }}
-          onClick={() => navigate("/profiles")}
+          onClick={() => navigate(location.state?.from ?? "/profiles")}
         >
           Back
         </Button>
@@ -419,7 +504,8 @@ export default function ProfileDetail() {
       {/* Content card with tabs */}
       <Card style={{ borderRadius: 8 }} styles={{ body: { padding: 0 } }}>
         <Tabs
-          defaultActiveKey="details"
+          activeKey={activeTab}
+          onChange={setActiveTab}
           style={{ padding: "0 24px" }}
           items={[
             {
@@ -431,6 +517,11 @@ export default function ProfileDetail() {
               key: "jobs",
               label: `Matched Jobs${matchedData ? ` (${matchedData.meta.total})` : ""}`,
               children: <div style={{ padding: "8px 0 24px" }}>{matchedJobsTab}</div>,
+            },
+            {
+              key: "applications",
+              label: `Job Applications${appsData ? ` (${appsData.meta.total})` : ""}`,
+              children: <div style={{ padding: "8px 0 24px" }}>{applicationsTab}</div>,
             },
           ]}
         />

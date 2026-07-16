@@ -15,6 +15,7 @@ interface Props {
   filters?: React.ReactNode;
   resultCount?: number;
   resultLabel?: string;
+  actions?: React.ReactNode;
 }
 
 export default function ListToolbar({
@@ -23,6 +24,7 @@ export default function ListToolbar({
   filters,
   resultCount,
   resultLabel = "result",
+  actions,
 }: Props) {
   const [selectedField, setSelectedField] = useState(searchFields?.[0]?.value ?? "");
   const [searchTerm, setSearchTerm] = useState("");
@@ -56,27 +58,30 @@ export default function ListToolbar({
         )}
       </div>
 
-      {/* Right: column selector + input + search button */}
-      {searchFields && onSearch && (
-        <Space.Compact>
-          <Select
-            value={selectedField}
-            onChange={handleFieldChange}
-            options={searchFields.map((f) => ({ value: f.value, label: f.label }))}
-            variant="filled"
-            style={{ width: 130 }}
-          />
-          <Input
-            placeholder={placeholder ? `Search by ${placeholder}…` : "Search…"}
-            value={searchTerm}
-            onChange={(e) => handleClear(e.target.value)}
-            onPressEnter={handleSearch}
-            style={{ width: 200 }}
-            allowClear
-          />
-          <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch} />
-        </Space.Compact>
-      )}
+      {/* Right: column selector + input + search button + actions */}
+      <Space>
+        {searchFields && onSearch && (
+          <Space.Compact>
+            <Select
+              value={selectedField}
+              onChange={handleFieldChange}
+              options={searchFields.map((f) => ({ value: f.value, label: f.label }))}
+              variant="filled"
+              style={{ width: 130 }}
+            />
+            <Input
+              placeholder={placeholder ? `Search by ${placeholder}…` : "Search…"}
+              value={searchTerm}
+              onChange={(e) => handleClear(e.target.value)}
+              onPressEnter={handleSearch}
+              style={{ width: 200 }}
+              allowClear
+            />
+            <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch} />
+          </Space.Compact>
+        )}
+        {actions}
+      </Space>
     </div>
   );
 }

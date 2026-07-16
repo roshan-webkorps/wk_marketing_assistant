@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { Table, Button, Select, Card, Typography } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
+import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
 import { api } from "../lib/axios";
 import ListToolbar from "../components/ui/ListToolbar";
 import StatusTag from "../components/StatusTag";
@@ -29,7 +29,6 @@ interface ProfilesResponse {
 }
 
 export default function ProfilesList() {
-  const navigate = useNavigate();
   const [searchField, setSearchField] = useState("name");
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
@@ -53,9 +52,9 @@ export default function ProfilesList() {
       dataIndex: "name",
       key: "name",
       render: (name: string, record: Profile) => (
-        <Button type="link" style={{ padding: 0 }} onClick={() => navigate(`/profiles/${record.id}`)}>
+        <Link to={`/profiles/${record.id}`}>
           {name || <Text type="secondary">Unnamed</Text>}
-        </Button>
+        </Link>
       ),
     },
     {
@@ -103,14 +102,7 @@ export default function ProfilesList() {
     <div>
       <ProfileNewModal open={newModalOpen} onClose={() => setNewModalOpen(false)} />
 
-      <Card
-        style={{ borderRadius: 8 }}
-        extra={
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setNewModalOpen(true)}>
-            New Profile
-          </Button>
-        }
-      >
+      <Card style={{ borderRadius: 8 }}>
         <ListToolbar
           searchFields={[
             { value: "name", label: "Name" },
@@ -119,6 +111,11 @@ export default function ProfilesList() {
             { value: "location", label: "Location" },
           ]}
           onSearch={(field, term) => { setSearchField(field); setSearchTerm(term); setPage(1); }}
+          actions={
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setNewModalOpen(true)}>
+              New Profile
+            </Button>
+          }
           filters={
             <Select
               placeholder="All statuses"

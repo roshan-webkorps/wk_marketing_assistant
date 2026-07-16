@@ -19,7 +19,19 @@ Rails.application.routes.draw do
     end
 
     resources :jobs, only: %i[index show]
+
+    resources :applications, controller: "job_applications", only: %i[index show create update destroy] do
+      member do
+        post :generate_resume
+        post :generate_cover_letter
+      end
+    end
   end
+
+  # Download must be outside the JSON constraint — browser GET has Accept: text/html
+  get "applications/:id/download/:doc",
+      to: "job_applications#download",
+      as: :download_application
 
   # React SPA catch-all — must be last
   get "*path", to: "pages#index", constraints: ->(req) { !req.xhr? && req.format.html? }

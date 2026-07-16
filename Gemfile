@@ -16,6 +16,10 @@ gem "httparty"
 gem "dotenv-rails"
 gem "pdf-reader"
 gem "whenever", require: false
+gem "caracal"
+gem "prawn"
+gem "prawn-table"
+gem "annotaterb"
 
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 

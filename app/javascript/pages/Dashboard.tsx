@@ -22,6 +22,9 @@ interface DashboardStats {
     total: number;
     by_source: Record<string, number>;
   };
+  applications: {
+    total: number;
+  };
 }
 
 interface KpiCardProps {
@@ -122,11 +125,12 @@ export default function Dashboard() {
           </Col>
           <Col xs={24} sm={12} lg={6}>
             <KpiCard
-              title="Applications"
-              value="—"
+              title="Job Applications"
+              value={data?.applications?.total ?? 0}
               subtitle="Total applications tracked"
               icon={<FileTextOutlined />}
               color="#722ed1"
+              onClick={() => navigate("/applications")}
             />
           </Col>
         </Row>

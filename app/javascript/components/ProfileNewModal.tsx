@@ -161,7 +161,7 @@ export default function ProfileNewModal({ open, onClose }: Props) {
   const footer =
     currentStep === 0 ? (
       <Space>
-        <Button onClick={handleClose} loading={closing}>Cancel</Button>
+        <Button onClick={handleClose} loading={closing} danger>Cancel</Button>
         <Button
           type="primary"
           disabled={fileList.length === 0}
@@ -173,7 +173,7 @@ export default function ProfileNewModal({ open, onClose }: Props) {
       </Space>
     ) : isParsing ? null : (
       <Space>
-        <Button onClick={handleClose} loading={closing}>Cancel</Button>
+        <Button onClick={handleClose} loading={closing} danger>Cancel</Button>
         <Button
           type="primary"
           loading={saveMutation.isPending}

@@ -1,6 +1,7 @@
 class DashboardController < ApplicationController
   def show
     profiles = current_user.profiles
+    applications = JobApplication.joins(:profile).where(profiles: { user_id: current_user.id })
 
     render json: {
       profiles: {
@@ -14,6 +15,9 @@ class DashboardController < ApplicationController
       jobs: {
         total: Job.active.count,
         by_source: Job.active.group(:source).count
+      },
+      applications: {
+        total: applications.count
       }
     }
   end

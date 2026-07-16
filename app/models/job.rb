@@ -1,3 +1,33 @@
+# == Schema Information
+#
+# Table name: jobs
+#
+#  id               :bigint           not null, primary key
+#  apply_url        :string
+#  company          :string
+#  description      :text
+#  employment_type  :string
+#  expires_at       :datetime
+#  full_description :text
+#  last_synced_at   :datetime
+#  location         :string
+#  posted_at        :datetime
+#  raw_data         :jsonb
+#  remote_type      :string
+#  skills           :string           default([]), is an Array
+#  source           :string           not null
+#  status           :string           default("active"), not null
+#  title            :string           not null
+#  created_at       :datetime         not null
+#  updated_at       :datetime         not null
+#  external_id      :string           not null
+#
+# Indexes
+#
+#  index_jobs_on_posted_at               (posted_at)
+#  index_jobs_on_source_and_external_id  (source,external_id) UNIQUE
+#  index_jobs_on_status                  (status)
+#
 class Job < ApplicationRecord
   SOURCES = %w[dice adzuna jsearch].freeze
   STATUSES = %w[active expired].freeze
@@ -19,7 +49,7 @@ class Job < ApplicationRecord
 
   def as_json(options = {})
     super(options.merge(
-      only: %i[id source external_id title company location description apply_url
+      only: %i[id source external_id title company location description full_description apply_url
                employment_type remote_type skills posted_at expires_at status last_synced_at
                created_at updated_at]
     )).merge(

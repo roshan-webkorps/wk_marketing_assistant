@@ -23,6 +23,16 @@ class JobsController < ApplicationController
 
   def show
     job = Job.find(params[:id])
+
+    unless job.full_description.present?
+      begin
+        JobEnricher.new(job).call
+        job.reload
+      rescue JobEnricher::EnrichmentError => e
+        Rails.logger.warn("JobEnricher failed for job #{job.id}: #{e.message}")
+      end
+    end
+
     render json: job.as_json
   rescue ActiveRecord::RecordNotFound
     render json: { error: "Job not found" }, status: :not_found

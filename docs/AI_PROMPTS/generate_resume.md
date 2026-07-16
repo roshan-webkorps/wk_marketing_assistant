@@ -25,7 +25,7 @@ Return this structure:
       "responsibilities": ["bullet point 1", "bullet point 2"]
     }
   ],
-  "education": "Degree, Institution, Year",
+  "education": ["Degree, Institution, Year", "Degree2, Institution2, Year2"],
   "certifications": ["cert1", "cert2"]
 }
 ```
