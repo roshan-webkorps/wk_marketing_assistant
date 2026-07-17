@@ -24,6 +24,8 @@ import {
   DownloadOutlined,
   DeleteOutlined,
   ArrowLeftOutlined,
+  PlusOutlined,
+  LinkOutlined,
 } from "@ant-design/icons";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
@@ -40,11 +42,22 @@ const { Text } = Typography;
 
 // ─── Interfaces ──────────────────────────────────────────────────────────────
 
+interface Project {
+  name: string;
+  description: string;
+  tech_stack: string[];
+  start_date: string;
+  end_date: string;
+  url: string;
+}
+
 interface Profile {
   id: number;
   name: string;
   email: string;
   phone: string;
+  linkedin_url: string;
+  github_url: string;
   primary_skill: string;
   skills: string[];
   experience_years: number;
@@ -52,6 +65,7 @@ interface Profile {
   certifications: string[];
   education: string;
   work_history: string;
+  projects: Project[];
   status: string;
   parse_status: string;
   resume_url: string | null;
@@ -70,7 +84,7 @@ interface ApplicationsResponse {
 
 // ─── SectionCard ─────────────────────────────────────────────────────────────
 
-type Section = "overview" | "skills" | "history" | null;
+type Section = "overview" | "skills" | "history" | "projects" | null;
 
 function SectionCard({
   title,
@@ -138,6 +152,7 @@ export default function ProfileDetail() {
   const [overviewForm] = Form.useForm();
   const [skillsForm] = Form.useForm();
   const [historyForm] = Form.useForm();
+  const [projectsForm] = Form.useForm();
 
   // Matched jobs state
   const [jobSearchField, setJobSearchField] = useState("title");
@@ -270,6 +285,16 @@ export default function ProfileDetail() {
             <Descriptions.Item label="Location">{profile.location || <Text type="secondary">—</Text>}</Descriptions.Item>
             <Descriptions.Item label="Email">{profile.email || <Text type="secondary">—</Text>}</Descriptions.Item>
             <Descriptions.Item label="Phone">{profile.phone || <Text type="secondary">—</Text>}</Descriptions.Item>
+            <Descriptions.Item label="LinkedIn">
+              {profile.linkedin_url
+                ? <a href={profile.linkedin_url} target="_blank" rel="noopener noreferrer"><LinkOutlined style={{ marginRight: 4 }} />{profile.linkedin_url}</a>
+                : <Text type="secondary">—</Text>}
+            </Descriptions.Item>
+            <Descriptions.Item label="GitHub">
+              {profile.github_url
+                ? <a href={profile.github_url} target="_blank" rel="noopener noreferrer"><LinkOutlined style={{ marginRight: 4 }} />{profile.github_url}</a>
+                : <Text type="secondary">—</Text>}
+            </Descriptions.Item>
             <Descriptions.Item label="Primary Skill">{profile.primary_skill || <Text type="secondary">—</Text>}</Descriptions.Item>
             <Descriptions.Item label="Experience">{profile.experience_years ? `${profile.experience_years} yrs` : <Text type="secondary">—</Text>}</Descriptions.Item>
             <Descriptions.Item label="Education" span={2}>{profile.education || <Text type="secondary">—</Text>}</Descriptions.Item>
@@ -288,6 +313,12 @@ export default function ProfileDetail() {
               </Form.Item>
               <Form.Item name="phone" label="Phone">
                 <Input />
+              </Form.Item>
+              <Form.Item name="linkedin_url" label="LinkedIn URL">
+                <Input placeholder="https://linkedin.com/in/username" />
+              </Form.Item>
+              <Form.Item name="github_url" label="GitHub URL">
+                <Input placeholder="https://github.com/username" />
               </Form.Item>
               <Form.Item name="primary_skill" label="Primary Skill">
                 <Input />
@@ -363,6 +394,110 @@ export default function ProfileDetail() {
             <Form.Item name="work_history" label="Work History" style={{ marginBottom: 0 }}>
               <TextArea rows={6} />
             </Form.Item>
+          </Form>
+        )}
+      </SectionCard>
+
+      <Divider style={{ margin: "0 24px", width: "auto" }} />
+
+      {/* Projects */}
+      <SectionCard
+        title="Projects"
+        section="projects"
+        editingSection={editingSection}
+        onEdit={() => startEdit("projects", projectsForm)}
+        onCancel={cancelEdit}
+        onSave={() => projectsForm.submit()}
+        saving={updateMutation.isPending}
+      >
+        {editingSection !== "projects" ? (
+          profile.projects?.length ? (
+            <div>
+              {profile.projects.map((proj, i) => (
+                <div key={i}>
+                  {i > 0 && <Divider style={{ margin: "12px 0" }} />}
+                  <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 4 }}>
+                    <span style={{ fontWeight: 600, fontSize: 13 }}>{proj.name}</span>
+                    {proj.start_date && (
+                      <Text type="secondary" style={{ fontSize: 12 }}>
+                        {proj.start_date}{proj.end_date ? ` – ${proj.end_date}` : ""}
+                      </Text>
+                    )}
+                    {proj.url && (
+                      <a href={proj.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, marginLeft: 2 }}>
+                        <LinkOutlined />
+                      </a>
+                    )}
+                  </div>
+                  {proj.tech_stack?.length > 0 && (
+                    <div style={{ marginBottom: 6 }}>
+                      {proj.tech_stack.map((t) => <Tag key={t} style={{ margin: "1px" }}>{t}</Tag>)}
+                    </div>
+                  )}
+                  {proj.description && (
+                    <Text style={{ fontSize: 13, color: "#555" }}>{proj.description}</Text>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <Text type="secondary">—</Text>
+          )
+        ) : (
+          <Form form={projectsForm} layout="vertical" onFinish={(values) => updateMutation.mutate({ projects: values.projects ?? [] })}>
+            <Form.List name="projects">
+              {(fields, { add, remove }) => (
+                <>
+                  {fields.map(({ key, name }) => (
+                    <div
+                      key={key}
+                      style={{
+                        border: "1px solid #f0f0f0",
+                        borderRadius: 6,
+                        padding: "12px 16px",
+                        marginBottom: 12,
+                        background: "#fafafa",
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                        <span style={{ fontSize: 13, fontWeight: 600, color: "#555" }}>Project {name + 1}</span>
+                        <Button type="text" danger size="small" icon={<DeleteOutlined />} onClick={() => remove(name)} />
+                      </div>
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 24px" }}>
+                        <Form.Item name={[name, "name"]} label="Project Name" style={{ marginBottom: 8 }}>
+                          <Input />
+                        </Form.Item>
+                        <Form.Item name={[name, "url"]} label="URL" style={{ marginBottom: 8 }}>
+                          <Input placeholder="https://..." />
+                        </Form.Item>
+                      </div>
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 24px" }}>
+                        <Form.Item name={[name, "start_date"]} label="Start" style={{ marginBottom: 8 }}>
+                          <Input placeholder="e.g. June 2020" />
+                        </Form.Item>
+                        <Form.Item name={[name, "end_date"]} label="End" style={{ marginBottom: 8 }}>
+                          <Input placeholder="e.g. Present" />
+                        </Form.Item>
+                      </div>
+                      <Form.Item name={[name, "tech_stack"]} label="Tech Stack" style={{ marginBottom: 8 }}>
+                        <Select mode="tags" tokenSeparators={[","]} placeholder="e.g. Java, Docker, PostgreSQL" />
+                      </Form.Item>
+                      <Form.Item name={[name, "description"]} label="Description" style={{ marginBottom: 0 }}>
+                        <TextArea rows={2} placeholder="What was built and what it does" />
+                      </Form.Item>
+                    </div>
+                  ))}
+                  <Button
+                    type="dashed"
+                    onClick={() => add({ name: "", description: "", tech_stack: [], start_date: "", end_date: "", url: "" })}
+                    icon={<PlusOutlined />}
+                    block
+                  >
+                    Add Project
+                  </Button>
+                </>
+              )}
+            </Form.List>
           </Form>
         )}
       </SectionCard>

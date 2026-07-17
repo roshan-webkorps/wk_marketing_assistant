@@ -7,11 +7,14 @@
 #  education        :string           default("")
 #  email            :string           default("")
 #  experience_years :integer          default(0)
+#  github_url       :string           default("")
+#  linkedin_url     :string           default("")
 #  location         :string           default("")
 #  name             :string           default(""), not null
 #  parse_status     :string           default("pending"), not null
 #  phone            :string           default("")
 #  primary_skill    :string           default("")
+#  projects         :jsonb
 #  skills           :string           default([]), is an Array
 #  status           :string           default("active"), not null
 #  work_history     :text             default("")
@@ -33,6 +36,7 @@
 class Profile < ApplicationRecord
   belongs_to :user
   has_one_attached :resume
+  has_many :job_applications, dependent: :destroy
 
   STATUSES = %w[active archived].freeze
   PARSE_STATUSES = %w[pending processing completed failed].freeze
@@ -48,8 +52,9 @@ class Profile < ApplicationRecord
 
   def as_json(options = {})
     super(options.merge(
-      only: %i[id name email phone primary_skill skills experience_years location certifications
-               education work_history status parse_status user_id created_at updated_at],
+      only: %i[id name email phone linkedin_url github_url primary_skill skills experience_years
+               location certifications education work_history projects status parse_status
+               user_id created_at updated_at],
       methods: :resume_url
     ))
   end

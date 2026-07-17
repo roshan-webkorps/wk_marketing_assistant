@@ -18,7 +18,7 @@ Rails.application.routes.draw do
       end
     end
 
-    resources :jobs, only: %i[index show]
+    resources :jobs, only: %i[index show create update destroy]
 
     resources :applications, controller: "job_applications", only: %i[index show create update destroy] do
       member do

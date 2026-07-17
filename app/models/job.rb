@@ -33,7 +33,9 @@
 #  index_jobs_on_status_and_source       (status,source)
 #
 class Job < ApplicationRecord
-  SOURCES = %w[dice adzuna jsearch].freeze
+  has_many :job_applications, dependent: :destroy
+
+  SOURCES = %w[dice manual].freeze
   STATUSES = %w[active expired].freeze
   EMPLOYMENT_TYPES = %w[contract full_time part_time contract_to_hire].freeze
   REMOTE_TYPES = %w[remote hybrid onsite].freeze

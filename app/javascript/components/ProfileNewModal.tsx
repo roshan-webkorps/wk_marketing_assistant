@@ -12,8 +12,9 @@ import {
   Spin,
   Space,
   message,
+  Divider,
 } from "antd";
-import { InboxOutlined } from "@ant-design/icons";
+import { InboxOutlined, PlusOutlined, DeleteOutlined } from "@ant-design/icons";
 import type { UploadFile } from "antd";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -23,11 +24,22 @@ import { SKILL_OPTIONS } from "../lib/skills";
 const { Dragger } = Upload;
 const { TextArea } = Input;
 
+interface Project {
+  name: string;
+  description: string;
+  tech_stack: string[];
+  start_date: string;
+  end_date: string;
+  url: string;
+}
+
 interface Profile {
   id: number;
   name: string;
   email: string;
   phone: string;
+  linkedin_url: string;
+  github_url: string;
   primary_skill: string;
   skills: string[];
   experience_years: number;
@@ -35,6 +47,7 @@ interface Profile {
   certifications: string[];
   education: string;
   work_history: string;
+  projects: Project[];
   parse_status: string;
 }
 
@@ -109,6 +122,8 @@ export default function ProfileNewModal({ open, onClose }: Props) {
         name: profile.name,
         email: profile.email,
         phone: profile.phone,
+        linkedin_url: profile.linkedin_url,
+        github_url: profile.github_url,
         primary_skill: profile.primary_skill,
         skills: profile.skills,
         experience_years: profile.experience_years,
@@ -116,6 +131,7 @@ export default function ProfileNewModal({ open, onClose }: Props) {
         certifications: profile.certifications,
         education: profile.education,
         work_history: profile.work_history,
+        projects: profile.projects ?? [],
       });
     }
   }, [profile?.parse_status]);
@@ -161,7 +177,7 @@ export default function ProfileNewModal({ open, onClose }: Props) {
   const footer =
     currentStep === 0 ? (
       <Space>
-        <Button onClick={handleClose} loading={closing} danger>Cancel</Button>
+        <Button onClick={handleClose} loading={closing}>Cancel</Button>
         <Button
           type="primary"
           disabled={fileList.length === 0}
@@ -173,7 +189,7 @@ export default function ProfileNewModal({ open, onClose }: Props) {
       </Space>
     ) : isParsing ? null : (
       <Space>
-        <Button onClick={handleClose} loading={closing} danger>Cancel</Button>
+        <Button onClick={handleClose} loading={closing}>Cancel</Button>
         <Button
           type="primary"
           loading={saveMutation.isPending}
@@ -276,6 +292,15 @@ export default function ProfileNewModal({ open, onClose }: Props) {
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 24px" }}>
+                <Form.Item name="linkedin_url" label="LinkedIn URL">
+                  <Input placeholder="https://linkedin.com/in/username" />
+                </Form.Item>
+                <Form.Item name="github_url" label="GitHub URL">
+                  <Input placeholder="https://github.com/username" />
+                </Form.Item>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 24px" }}>
                 <Form.Item name="experience_years" label="Experience (years)">
                   <InputNumber min={0} max={50} style={{ width: "100%" }} />
                 </Form.Item>
@@ -297,9 +322,79 @@ export default function ProfileNewModal({ open, onClose }: Props) {
                 <Input />
               </Form.Item>
 
-              <Form.Item name="work_history" label="Work History" style={{ marginBottom: 0 }}>
+              <Form.Item name="work_history" label="Work History">
                 <TextArea rows={4} />
               </Form.Item>
+
+              <Divider style={{ fontSize: 13, color: "#888", marginBottom: 12 }}>
+                Projects
+              </Divider>
+
+              <Form.List name="projects">
+                {(fields, { add, remove }) => (
+                  <>
+                    {fields.map(({ key, name }) => (
+                      <div
+                        key={key}
+                        style={{
+                          border: "1px solid #f0f0f0",
+                          borderRadius: 6,
+                          padding: "12px 16px",
+                          marginBottom: 12,
+                          background: "#fafafa",
+                        }}
+                      >
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                          <span style={{ fontSize: 13, fontWeight: 600, color: "#555" }}>Project {name + 1}</span>
+                          <Button
+                            type="text"
+                            danger
+                            size="small"
+                            icon={<DeleteOutlined />}
+                            onClick={() => remove(name)}
+                          />
+                        </div>
+
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 24px" }}>
+                          <Form.Item name={[name, "name"]} label="Project Name" style={{ marginBottom: 8 }}>
+                            <Input />
+                          </Form.Item>
+                          <Form.Item name={[name, "url"]} label="URL" style={{ marginBottom: 8 }}>
+                            <Input placeholder="https://..." />
+                          </Form.Item>
+                        </div>
+
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 24px" }}>
+                          <Form.Item name={[name, "start_date"]} label="Start" style={{ marginBottom: 8 }}>
+                            <Input placeholder="e.g. June 2020" />
+                          </Form.Item>
+                          <Form.Item name={[name, "end_date"]} label="End" style={{ marginBottom: 8 }}>
+                            <Input placeholder="e.g. Present" />
+                          </Form.Item>
+                        </div>
+
+                        <Form.Item name={[name, "tech_stack"]} label="Tech Stack" style={{ marginBottom: 8 }}>
+                          <Select mode="tags" tokenSeparators={[","]} placeholder="e.g. Java, Docker, PostgreSQL" />
+                        </Form.Item>
+
+                        <Form.Item name={[name, "description"]} label="Description" style={{ marginBottom: 0 }}>
+                          <TextArea rows={2} placeholder="What was built and what it does" />
+                        </Form.Item>
+                      </div>
+                    ))}
+
+                    <Button
+                      type="dashed"
+                      onClick={() => add({ name: "", description: "", tech_stack: [], start_date: "", end_date: "", url: "" })}
+                      icon={<PlusOutlined />}
+                      block
+                      style={{ marginBottom: 0 }}
+                    >
+                      Add Project
+                    </Button>
+                  </>
+                )}
+              </Form.List>
             </Form>
           )}
         </>

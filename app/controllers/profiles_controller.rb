@@ -45,12 +45,17 @@ class ProfilesController < ApplicationController
   end
 
   def update
-    allowed = %i[name email phone primary_skill location education work_history experience_years]
+    allowed = %i[name email phone linkedin_url github_url primary_skill location education work_history experience_years]
     array_allowed = %i[skills certifications]
 
     attrs = params.permit(*allowed, *array_allowed).to_h
     array_allowed.each do |key|
       attrs[key] = Array(params[key]) if params.key?(key)
+    end
+    if params.key?(:projects)
+      attrs[:projects] = Array(params[:projects]).map do |p|
+        p.respond_to?(:to_unsafe_h) ? p.to_unsafe_h : p.to_h
+      end
     end
     attrs[:status] = params[:status] if params[:status].in?(Profile::STATUSES)
 

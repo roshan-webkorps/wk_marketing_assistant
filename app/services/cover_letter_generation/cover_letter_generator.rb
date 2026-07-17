@@ -28,7 +28,8 @@ module CoverLetterGeneration
         location:         @profile.location,
         certifications:   @profile.certifications,
         education:        @profile.education,
-        work_history:     @profile.work_history
+        work_history:     @profile.work_history,
+        projects:         Array(@profile.projects)
       }
 
       prompt = prompt_template

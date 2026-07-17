@@ -18,7 +18,10 @@ class ParseResumeJob < ApplicationJob
       location: data["location"].to_s,
       certifications: Array(data["certifications"]),
       education: data["education"].to_s,
-      work_history: data["work_history"].to_s
+      work_history: data["work_history"].to_s,
+      linkedin_url: data["linkedin_url"].to_s,
+      github_url: data["github_url"].to_s,
+      projects: Array(data["projects"])
     )
   rescue => e
     Rails.logger.error("ParseResumeJob failed for profile #{profile_id}: #{e.message}")

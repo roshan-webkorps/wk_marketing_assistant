@@ -15,6 +15,5 @@
 #   inflect.acronym "RESTful"
 # end
 
-ActiveSupport::Inflector.inflections(:en) do |inflect|
-  inflect.acronym "JSearch"
-end
+# ActiveSupport::Inflector.inflections(:en) do |inflect|
+# end

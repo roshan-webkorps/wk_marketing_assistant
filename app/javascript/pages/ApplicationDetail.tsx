@@ -67,8 +67,9 @@ const EMPLOYMENT_LABELS: Record<string, string> = {
   contract_to_hire: "C2H",
 };
 
-const SOURCE_LABELS: Record<string, string> = { dice: "Dice" };
-const SOURCE_COLORS: Record<string, string> = { dice: "cyan" };
+const SOURCE_LABELS: Record<string, string> = { dice: "Dice", manual: "Manual" };
+const SOURCE_COLORS: Record<string, string> = { dice: "cyan", manual: "purple" };
+const SOURCE_LINK_LABELS: Record<string, string> = { dice: "Dice" };
 
 const VALID_TRANSITIONS: Record<string, string[]> = {
   saved:             ["resume_generated"],
@@ -298,7 +299,9 @@ export default function ApplicationDetail() {
               {app.job.apply_url ? (
                 <a href={app.job.apply_url} target="_blank" rel="noopener noreferrer">
                   <LinkOutlined style={{ marginRight: 4 }} />
-                  View on {SOURCE_LABELS[app.job.source ?? ""] ?? app.job.source ?? "Source"}
+                  {SOURCE_LINK_LABELS[app.job.source ?? ""]
+                    ? `View on ${SOURCE_LINK_LABELS[app.job.source ?? ""]}`
+                    : "View Job Listing"}
                 </a>
               ) : "—"}
             </Descriptions.Item>

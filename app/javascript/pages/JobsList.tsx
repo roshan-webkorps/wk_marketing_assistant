@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { Button, Select, Space, Card, Skeleton } from "antd";
+import { PlusOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/axios";
 import ListToolbar from "../components/ui/ListToolbar";
 import TableEmptyState from "../components/ui/TableEmptyState";
 import JobsTableWithDrawer, { type SharedJob } from "../components/ui/JobsTableWithDrawer";
+import JobNewModal from "../components/JobNewModal";
 import { Typography } from "antd";
 
 const { Text } = Typography;
@@ -20,6 +22,7 @@ export default function JobsList() {
   const [sourceFilter, setSourceFilter] = useState<string | undefined>(undefined);
   const [employmentFilter, setEmploymentFilter] = useState<string | undefined>(undefined);
   const [page, setPage] = useState(1);
+  const [newModalOpen, setNewModalOpen] = useState(false);
 
   const { data, isLoading } = useQuery<JobsResponse>({
     queryKey: ["jobs", { searchField, searchTerm, source: sourceFilter, employment_type: employmentFilter, page }],
@@ -56,6 +59,7 @@ export default function JobsList() {
                 onChange={(v) => { setSourceFilter(v); resetPage(); }}
                 options={[
                   { label: "Dice", value: "dice" },
+                  { label: "Manual", value: "manual" },
                 ]}
               />
               <Select
@@ -75,6 +79,15 @@ export default function JobsList() {
           }
           resultCount={data?.meta?.total}
           resultLabel="job"
+          actions={
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => setNewModalOpen(true)}
+            >
+              New Job
+            </Button>
+          }
         />
 
         {isLoading && !data ? (
@@ -86,6 +99,7 @@ export default function JobsList() {
             total={data?.meta?.total ?? 0}
             page={page}
             onPageChange={setPage}
+            showActions
             emptyText={
               <TableEmptyState
                 description="No jobs imported yet"
@@ -99,6 +113,8 @@ export default function JobsList() {
           />
         )}
       </Card>
+
+      <JobNewModal open={newModalOpen} onClose={() => setNewModalOpen(false)} />
     </div>
   );
 }
