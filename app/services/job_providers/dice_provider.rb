@@ -75,7 +75,7 @@ module JobProviders
 
       # Keep only purely-remote jobs — workplaceTypes must be exactly ["Remote"]
       # (excludes ["Remote", "Hybrid"] and ["Remote", "On-Site"])
-      jobs_data = jobs_data.select { |j| j["workplaceTypes"] == ["Remote"] } if remote_only?
+      jobs_data = jobs_data.select { |j| j["workplaceTypes"] == [ "Remote" ] } if remote_only?
       jobs_data.map { |j| normalize(j, keyword) }
     rescue JSON::ParserError => e
       Rails.logger.warn("DiceProvider '#{keyword}': JSON parse error — #{e.message}")
@@ -110,7 +110,7 @@ module JobProviders
         page_number:   1,
         posted_date:   "SEVEN"  # closest to DAYS_LOOKBACK=14; options: ONE, THREE, SEVEN
       }
-      args[:workplace_types] = ["Remote"] if remote_only?
+      args[:workplace_types] = [ "Remote" ] if remote_only?
       args
     end
 
@@ -135,7 +135,7 @@ module JobProviders
 
     def extract_skills(title, search_keyword)
       matched = JobBoards::Config::KEYWORDS.select { |kw| title.to_s.downcase.include?(kw.downcase) }
-      ([search_keyword] + matched).compact.uniq
+      ([ search_keyword ] + matched).compact.uniq
     end
   end
 end

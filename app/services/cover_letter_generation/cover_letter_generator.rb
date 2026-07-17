@@ -44,14 +44,14 @@ module CoverLetterGeneration
     end
 
     def build_docx(content)
-      tmp = Tempfile.new(["cover_letter", ".docx"])
+      tmp = Tempfile.new([ "cover_letter", ".docx" ])
       tmp.close
 
       Caracal::Document.save(tmp.path) do |doc|
         doc.style id: "Normal", name: "normal", font: "Arial", size: 20
 
         doc.p @profile.name.to_s, bold: true, size: 24
-        contact_parts = [@profile.location.presence, @profile.email.presence, @profile.phone.presence].compact
+        contact_parts = [ @profile.location.presence, @profile.email.presence, @profile.phone.presence ].compact
         doc.p contact_parts.join("   |   "), color: "666666", size: 18 if contact_parts.any?
         doc.p ""
         doc.p "Hiring Team"
@@ -77,11 +77,11 @@ module CoverLetterGeneration
     end
 
     def build_pdf(content)
-      pdf = Prawn::Document.new(margin: [50, 60, 50, 60])
+      pdf = Prawn::Document.new(margin: [ 50, 60, 50, 60 ])
 
       pdf.font "Helvetica"
       pdf.text @profile.name.to_s, size: 14, style: :bold, color: "002b5e"
-      contact_parts = [@profile.location.presence, @profile.email.presence, @profile.phone.presence].compact
+      contact_parts = [ @profile.location.presence, @profile.email.presence, @profile.phone.presence ].compact
       pdf.text contact_parts.join("   |   "), size: 10, color: "555555" if contact_parts.any?
       pdf.move_down 20
 

@@ -1,6 +1,6 @@
 import React from "react";
 import { Table, Typography } from "antd";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import StatusTag from "../StatusTag";
 import TableEmptyState from "./TableEmptyState";
 
@@ -38,37 +38,28 @@ export default function ApplicationsTable({
   fromPath,
   fromTab,
 }: Props) {
-  const linkState = { from: fromPath, tab: fromTab };
+  const navigate = useNavigate();
+  const rowState = { from: fromPath, tab: fromTab };
 
   const profileColumn = {
     title: "Profile",
     key: "profile",
     width: 200,
-    render: (_: unknown, r: ApplicationRow) => (
-      <Link to={`/profiles/${r.profile.id}`} state={linkState}>{r.profile.name}</Link>
-    ),
+    render: (_: unknown, r: ApplicationRow) => <Text>{r.profile.name}</Text>,
   };
 
   const columns = [
-    {
-      title: "Application",
-      key: "id",
-      width: 120,
-      render: (_: unknown, r: ApplicationRow) => (
-        <Link to={`/applications/${r.id}`} state={linkState}>#{r.id}</Link>
-      ),
-    },
     ...(hideProfileColumn ? [] : [profileColumn]),
     {
       title: "Job",
       key: "job_title",
-      width: 240,
+      width: 280,
       render: (_: unknown, r: ApplicationRow) => <Text>{r.job.title}</Text>,
     },
     {
       title: "Company",
       key: "company",
-      width: 200,
+      width: 180,
       render: (_: unknown, r: ApplicationRow) =>
         r.job.company || <Text type="secondary">—</Text>,
     },
@@ -96,12 +87,16 @@ export default function ApplicationsTable({
   return (
     <Table
       size="small"
-      scroll={{ x: hideProfileColumn ? 860 : 1060 }}
+      scroll={{ x: hideProfileColumn ? 760 : 960 }}
       columns={columns}
       dataSource={applications}
       rowKey="id"
       loading={loading}
       locale={{ emptyText: emptyText ?? defaultEmpty }}
+      onRow={(r) => ({
+        onClick: () => navigate(`/applications/${r.id}`, { state: rowState }),
+        style: { cursor: "pointer" },
+      })}
       pagination={{
         current: page,
         pageSize: 25,

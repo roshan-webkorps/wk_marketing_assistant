@@ -24,9 +24,13 @@
 #
 # Indexes
 #
+#  index_jobs_on_expires_at              (expires_at) WHERE (expires_at IS NOT NULL)
+#  index_jobs_on_last_synced_at          (last_synced_at)
 #  index_jobs_on_posted_at               (posted_at)
 #  index_jobs_on_source_and_external_id  (source,external_id) UNIQUE
 #  index_jobs_on_status                  (status)
+#  index_jobs_on_status_and_posted_at    (status,posted_at)
+#  index_jobs_on_status_and_source       (status,source)
 #
 class Job < ApplicationRecord
   SOURCES = %w[dice adzuna jsearch].freeze

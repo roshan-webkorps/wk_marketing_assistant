@@ -32,6 +32,9 @@ end
 
 group :development do
   gem "web-console"
+  gem "rubocop"
+  gem "rubocop-rails"
+  gem "rubocop-rails-omakase"
 end
 
 group :test do

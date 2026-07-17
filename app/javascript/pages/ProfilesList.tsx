@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Table, Button, Select, Card, Typography } from "antd";
+import React, { useState, useEffect } from "react";
+import { Table, Button, Select, Card, Typography, Skeleton } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -34,6 +34,8 @@ export default function ProfilesList() {
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
   const [page, setPage] = useState(1);
   const [newModalOpen, setNewModalOpen] = useState(false);
+
+  useEffect(() => { document.title = "Profiles | WK Marketing"; }, []);
 
   const { data, isLoading } = useQuery<ProfilesResponse>({
     queryKey: ["profiles", { searchField, searchTerm, status: statusFilter, page }],
@@ -134,6 +136,9 @@ export default function ProfilesList() {
         />
 
 
+        {isLoading && !data ? (
+          <Skeleton active paragraph={{ rows: 8 }} style={{ padding: "16px 0" }} />
+        ) : (
         <Table
           size="small"
           columns={columns}
@@ -160,6 +165,7 @@ export default function ProfilesList() {
             showSizeChanger: false,
           }}
         />
+        )}
       </Card>
     </div>
   );

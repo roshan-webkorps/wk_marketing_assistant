@@ -26,7 +26,7 @@ class ProfilesController < ApplicationController
 
   def create
     if params[:resume].present? && params[:resume].content_type != "application/pdf"
-      return render json: { errors: ["Only PDF files are accepted"] }, status: :unprocessable_entity
+      return render json: { errors: [ "Only PDF files are accepted" ] }, status: :unprocessable_entity
     end
 
     profile = current_user.profiles.build(name: params[:name] || "")

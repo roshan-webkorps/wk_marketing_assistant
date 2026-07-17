@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Layout as AntLayout, Menu, Button, Avatar, Typography, Space } from "antd";
+import { Layout as AntLayout, Menu, Button, Avatar, Typography, Space, Badge } from "antd";
 import {
   DashboardOutlined,
   UserOutlined,
@@ -19,7 +19,7 @@ const { Text } = Typography;
 
 const SIDEBAR_BG = "#002b5e";
 
-const navItems = [
+const NAV_ITEMS = [
   { key: "/dashboard", icon: <DashboardOutlined />, label: "Dashboard" },
   { key: "/profiles", icon: <UserOutlined />, label: "Profiles" },
   { key: "/jobs", icon: <ProjectOutlined />, label: "Jobs" },
@@ -32,6 +32,12 @@ export default function Layout() {
   const location = useLocation();
   const queryClient = useQueryClient();
   const { data: user } = useQuery({ queryKey: ["currentUser"], queryFn: getCurrentUser });
+  const { data: dashboardData } = useQuery({
+    queryKey: ["dashboard"],
+    queryFn: () => api.get("/dashboard").then((r) => r.data),
+    refetchInterval: 60_000,
+  });
+  const activeAppCount: number = dashboardData?.applications?.active_count ?? 0;
 
   const handleLogout = async () => {
     await api.delete("/logout");
@@ -39,7 +45,7 @@ export default function Layout() {
     navigate("/sign-in");
   };
 
-  const currentPage = navItems.find((item) => location.pathname.startsWith(item.key));
+  const currentPage = NAV_ITEMS.find((item) => location.pathname.startsWith(item.key));
   const selectedKey = currentPage?.key ?? "/dashboard";
   const pageTitle = currentPage?.label ?? "";
 
@@ -78,12 +84,23 @@ export default function Layout() {
               selectedKeys={[selectedKey]}
               style={{ background: SIDEBAR_BG, borderRight: 0 }}
               theme="dark"
-              items={navItems.map((item) => ({
-                key: item.key,
-                icon: item.icon,
-                label: <Link to={item.key} style={{ color: "inherit" }}>{item.label}</Link>,
-                style: { color: "rgba(255,255,255,0.85)" },
-              }))}
+              items={NAV_ITEMS.map((item) => {
+                const isApplications = item.key === "/applications";
+                const labelNode = isApplications && activeAppCount > 0 ? (
+                  <Link to={item.key} style={{ color: "inherit", display: "flex", alignItems: "center", gap: 8 }}>
+                    {item.label}
+                    <Badge count={activeAppCount} size="small" style={{ backgroundColor: "#fa8c16" }} />
+                  </Link>
+                ) : (
+                  <Link to={item.key} style={{ color: "inherit" }}>{item.label}</Link>
+                );
+                return {
+                  key: item.key,
+                  icon: item.icon,
+                  label: labelNode,
+                  style: { color: "rgba(255,255,255,0.85)" },
+                };
+              })}
             />
           </div>
 

@@ -173,6 +173,8 @@ Gems: `caracal` (.docx) + `prawn` + `prawn-table` (.pdf).
 
 ## Application Tracking (Phase 6 — Complete)
 
+> All phases 1–7 are complete. Deployment (Kamal/Docker) is the only remaining step.
+
 `JobApplication` model (`table: applications`):
 - Status machine: `saved → resume_generated → applied → interview → offer/rejected → closed`
 - `transition_to!(new_status, changed_by:, note: nil)` — validates against `VALID_TRANSITIONS`, creates `ApplicationStatusLog`, updates status in a single transaction
@@ -184,6 +186,32 @@ Gems: `caracal` (.docx) + `prawn` + `prawn-table` (.pdf).
 - `pages/ApplicationsList.tsx` — uses `<ApplicationsTable>` shared component
 - `pages/ApplicationDetail.tsx` — status tag inline next to profile name; "Move to ▾" `<Dropdown>` for transitions; Delete with `<Popconfirm>`; Documents card; Notes card with edit/delete; Status History `<Timeline>`
 - `pages/ProfileDetail.tsx` — "Job Applications" tab uses `<ApplicationsTable hideProfileColumn fromPath=... fromTab="applications">` so Back correctly restores the tab
+
+## Polish & Hardening (Phase 7 — Complete)
+
+**Global error handling** (`app/controllers/application_controller.rb`):
+- `ActiveRecord::RecordNotFound` → 404 JSON
+- `ActiveRecord::RecordInvalid` → 422 with `errors` array
+- `StandardError` → 500 with backtrace logged to Rails logger, generic message to client
+
+**BedrockClient** (`app/services/bedrock_client.rb`):
+- HTTP timeouts: `http_read_timeout: 60`, `http_open_timeout: 10`
+- SDK retries disabled (`max_attempts: 1`); instead wraps `invoke` in a begin/rescue/retry
+- Retries once on `Seahorse::Client::NetworkingError`, raises `BedrockClient::TimeoutError` on second failure
+- `invoke` is a `private_class_method` — call only via `BedrockClient.call(...)`
+
+**Frontend resilience:**
+- `<ErrorBoundary>` (class component) wraps the entire app in `App.tsx` — catches uncaught JS errors, shows a "Something went wrong" screen with a dashboard link
+- Loading `<Skeleton active paragraph={{ rows: 8 }}>` shown on first load of `ProfilesList`, `JobsList`, `ApplicationsList` (when `isLoading && !data`)
+- `document.title` set via `useEffect` on every page
+
+**Performance indexes** (`db/migrate/20260717100000_add_performance_indexes.rb`):
+- `applications(status)` — dashboard badge query runs every 60s
+- `applications(created_at)` — default list sort
+- `jobs(status, posted_at)` — composite: main list filter + sort in one index scan
+- `jobs(status, source)` — dashboard `group(:source).count` + source filter
+- `jobs(last_synced_at)` — cleanup job stale-detection query
+- `jobs(expires_at)` partial (WHERE NOT NULL) — cleanup job expiry query
 
 ## Build Commands
 

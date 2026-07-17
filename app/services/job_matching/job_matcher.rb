@@ -31,7 +31,7 @@ module JobMatching
       return nil if matched.empty?
 
       match_score = (matched.size.to_f / job_tokens.size * 100).round
-      reasons     = ["#{matched.size} of #{job_tokens.size} required skill#{'s' if job_tokens.size != 1} matched: #{display(matched)}"]
+      reasons     = [ "#{matched.size} of #{job_tokens.size} required skill#{'s' if job_tokens.size != 1} matched: #{display(matched)}" ]
 
       { score: match_score, match_score:, reasons:, job: job.as_json }
     end

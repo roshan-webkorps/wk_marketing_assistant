@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_16_150001) do
+ActiveRecord::Schema[8.1].define(version: 2026_07_17_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -64,9 +64,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_16_150001) do
     t.string "resume_generation_status"
     t.string "status", default: "saved", null: false
     t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_applications_on_created_at"
     t.index ["job_id"], name: "index_applications_on_job_id"
     t.index ["profile_id", "job_id"], name: "index_applications_on_profile_id_and_job_id", unique: true
     t.index ["profile_id"], name: "index_applications_on_profile_id"
+    t.index ["status"], name: "index_applications_on_status"
   end
 
   create_table "jobs", force: :cascade do |t|
@@ -88,8 +90,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_16_150001) do
     t.string "status", default: "active", null: false
     t.string "title", null: false
     t.datetime "updated_at", null: false
+    t.index ["expires_at"], name: "index_jobs_on_expires_at", where: "(expires_at IS NOT NULL)"
+    t.index ["last_synced_at"], name: "index_jobs_on_last_synced_at"
     t.index ["posted_at"], name: "index_jobs_on_posted_at"
     t.index ["source", "external_id"], name: "index_jobs_on_source_and_external_id", unique: true
+    t.index ["status", "posted_at"], name: "index_jobs_on_status_and_posted_at"
+    t.index ["status", "source"], name: "index_jobs_on_status_and_source"
     t.index ["status"], name: "index_jobs_on_status"
   end
 

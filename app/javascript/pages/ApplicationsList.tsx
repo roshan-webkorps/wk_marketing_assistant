@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Select, Card } from "antd";
+import React, { useState, useEffect } from "react";
+import { Select, Card, Skeleton } from "antd";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/axios";
 import ListToolbar from "../components/ui/ListToolbar";
@@ -15,6 +15,9 @@ export default function ApplicationsList() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
   const [page, setPage] = useState(1);
+
+  useEffect(() => { document.title = "Job Applications | WK Marketing"; }, []);
+
   const { data, isLoading } = useQuery<ApplicationsResponse>({
     queryKey: ["applications", { searchField, searchTerm, status: statusFilter, page }],
     queryFn: () => {
@@ -56,14 +59,18 @@ export default function ApplicationsList() {
         resultLabel="job application"
       />
 
-      <ApplicationsTable
-        applications={data?.applications ?? []}
-        loading={isLoading}
-        total={data?.meta?.total ?? 0}
-        page={page}
-        onPageChange={setPage}
-        fromPath="/applications"
-      />
+      {isLoading && !data ? (
+        <Skeleton active paragraph={{ rows: 8 }} style={{ padding: "16px 0" }} />
+      ) : (
+        <ApplicationsTable
+          applications={data?.applications ?? []}
+          loading={isLoading}
+          total={data?.meta?.total ?? 0}
+          page={page}
+          onPageChange={setPage}
+          fromPath="/applications"
+        />
+      )}
     </Card>
   );
 }

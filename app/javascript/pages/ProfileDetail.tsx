@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Card,
   Descriptions,
@@ -27,6 +27,7 @@ import {
 } from "@ant-design/icons";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
+import type { AxiosError } from "axios";
 import { api } from "../lib/axios";
 import { SKILL_OPTIONS } from "../lib/skills";
 import StatusTag from "../components/StatusTag";
@@ -123,6 +124,10 @@ export default function ProfileDetail() {
   const location = useLocation();
   const queryClient = useQueryClient();
 
+  useEffect(() => {
+    document.title = "Profile | WK Marketing";
+  }, []);
+
   // Tab state — restored from router state when navigating back
   const [activeTab, setActiveTab] = useState<string>(
     (location.state as { tab?: string } | null)?.tab ?? "details"
@@ -179,7 +184,9 @@ export default function ProfileDetail() {
       queryClient.invalidateQueries({ queryKey: ["profiles"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       setEditingSection(null);
+      message.success("Profile updated");
     },
+    onError: () => message.error("Failed to save profile"),
   });
 
   const archiveMutation = useMutation({
@@ -224,8 +231,8 @@ export default function ProfileDetail() {
       message.success("Job application created");
       navigate(`/applications/${appId}`);
     },
-    onError: (err: any) =>
-      message.error(err.response?.data?.errors?.[0] || "Failed to create application"),
+    onError: (err: AxiosError<{ errors?: string[] }>) =>
+      message.error(err.response?.data?.errors?.[0] ?? "Failed to create application"),
   });
 
   // ── Helpers ────────────────────────────────────────────────────────────────

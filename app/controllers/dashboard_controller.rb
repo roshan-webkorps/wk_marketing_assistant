@@ -17,7 +17,8 @@ class DashboardController < ApplicationController
         by_source: Job.active.group(:source).count
       },
       applications: {
-        total: applications.count
+        total: applications.count,
+        active_count: applications.where(status: %w[applied interview]).count
       }
     }
   end

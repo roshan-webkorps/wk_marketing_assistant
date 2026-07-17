@@ -3,6 +3,10 @@ class ApplicationController < ActionController::Base
 
   allow_browser versions: :modern
 
+  rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
+  rescue_from ActiveRecord::RecordInvalid,  with: :render_record_invalid
+  rescue_from StandardError,                with: :render_internal_error
+
   private
 
   def current_user
@@ -20,5 +24,18 @@ class ApplicationController < ActionController::Base
     return if current_user&.admin?
 
     render json: { error: "Forbidden" }, status: :forbidden
+  end
+
+  def render_not_found
+    render json: { error: "Not found" }, status: :not_found
+  end
+
+  def render_record_invalid(e)
+    render json: { errors: e.record.errors.full_messages }, status: :unprocessable_entity
+  end
+
+  def render_internal_error(e)
+    Rails.logger.error("[#{e.class}] #{e.message}\n#{e.backtrace&.first(10)&.join("\n")}")
+    render json: { error: "Internal server error" }, status: :internal_server_error
   end
 end

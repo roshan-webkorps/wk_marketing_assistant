@@ -11,13 +11,13 @@ class JobApplicationsController < ApplicationController
     if params[:q].present?
       q = "%#{params[:q]}%"
       scope = case params[:search_field]
-              when "job_title"
+      when "job_title"
                 scope.joins(:job).where("jobs.title ILIKE ?", q)
-              when "company"
+      when "company"
                 scope.joins(:job).where("jobs.company ILIKE ?", q)
-              else
+      else
                 scope.joins(:profile).where("profiles.name ILIKE ?", q)
-              end
+      end
     end
 
     page     = (params[:page] || 1).to_i
@@ -37,10 +37,10 @@ class JobApplicationsController < ApplicationController
 
   def create
     profile = current_user.profiles.find_by(id: params[:profile_id])
-    return render json: { errors: ["Profile not found"] }, status: :not_found unless profile
+    return render json: { errors: [ "Profile not found" ] }, status: :not_found unless profile
 
     job = Job.find_by(id: params[:job_id])
-    return render json: { errors: ["Job not found"] }, status: :not_found unless job
+    return render json: { errors: [ "Job not found" ] }, status: :not_found unless job
 
     application = JobApplication.new(profile:, job:, status: "saved")
 
@@ -57,7 +57,7 @@ class JobApplicationsController < ApplicationController
       begin
         @application.transition_to!(new_status, changed_by: current_user_display_name)
       rescue ArgumentError => e
-        return render json: { errors: [e.message] }, status: :unprocessable_entity
+        return render json: { errors: [ e.message ] }, status: :unprocessable_entity
       end
     end
 

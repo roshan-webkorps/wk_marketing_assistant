@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Card, Col, Row, Typography, Spin } from "antd";
 import {
   UserOutlined,
@@ -24,6 +24,7 @@ interface DashboardStats {
   };
   applications: {
     total: number;
+    active_count: number;
   };
 }
 
@@ -77,6 +78,8 @@ function KpiCard({ title, value, subtitle, icon, color, onClick }: KpiCardProps)
 
 export default function Dashboard() {
   const navigate = useNavigate();
+
+  useEffect(() => { document.title = "Dashboard | WK Marketing"; }, []);
 
   const { data, isLoading } = useQuery<DashboardStats>({
     queryKey: ["dashboard"],

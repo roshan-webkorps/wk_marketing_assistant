@@ -45,7 +45,7 @@ module ResumeGeneration
     end
 
     def build_docx(content)
-      tmp = Tempfile.new(["resume", ".docx"])
+      tmp = Tempfile.new([ "resume", ".docx" ])
       tmp.close
 
       Caracal::Document.save(tmp.path) do |doc|
@@ -91,7 +91,7 @@ module ResumeGeneration
     end
 
     def build_pdf(content)
-      pdf = Prawn::Document.new(margin: [40, 50, 40, 50])
+      pdf = Prawn::Document.new(margin: [ 40, 50, 40, 50 ])
       pdf.font "Helvetica"
 
       contact_parts = [
@@ -108,7 +108,7 @@ module ResumeGeneration
       end
       pdf.move_down 5
       pdf.fill_color "002b5e"
-      pdf.fill_rectangle [0, pdf.cursor], pdf.bounds.width, 2
+      pdf.fill_rectangle [ 0, pdf.cursor ], pdf.bounds.width, 2
       pdf.fill_color "000000"
       pdf.move_down 10
 

@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Button, Select, Space, Card } from "antd";
+import React, { useState, useEffect } from "react";
+import { Button, Select, Space, Card, Skeleton } from "antd";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/axios";
 import ListToolbar from "../components/ui/ListToolbar";
@@ -32,6 +32,8 @@ export default function JobsList() {
       return res.data;
     },
   });
+
+  useEffect(() => { document.title = "Jobs | WK Marketing"; }, []);
 
   const resetPage = () => setPage(1);
 
@@ -75,23 +77,27 @@ export default function JobsList() {
           resultLabel="job"
         />
 
-        <JobsTableWithDrawer
-          jobs={data?.jobs ?? []}
-          loading={isLoading}
-          total={data?.meta?.total ?? 0}
-          page={page}
-          onPageChange={setPage}
-          emptyText={
-            <TableEmptyState
-              description="No jobs imported yet"
-              action={
-                <Text type="secondary" style={{ fontSize: 12 }}>
-                  Run <code>rails jobs:import_all</code> to pull from all sources
-                </Text>
-              }
-            />
-          }
-        />
+        {isLoading && !data ? (
+          <Skeleton active paragraph={{ rows: 8 }} style={{ padding: "16px 0" }} />
+        ) : (
+          <JobsTableWithDrawer
+            jobs={data?.jobs ?? []}
+            loading={isLoading}
+            total={data?.meta?.total ?? 0}
+            page={page}
+            onPageChange={setPage}
+            emptyText={
+              <TableEmptyState
+                description="No jobs imported yet"
+                action={
+                  <Text type="secondary" style={{ fontSize: 12 }}>
+                    Run <code>rails jobs:import_all</code> to pull from all sources
+                  </Text>
+                }
+              />
+            }
+          />
+        )}
       </Card>
     </div>
   );

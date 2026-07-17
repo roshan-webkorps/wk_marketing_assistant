@@ -16,9 +16,11 @@
 #
 # Indexes
 #
+#  index_applications_on_created_at             (created_at)
 #  index_applications_on_job_id                 (job_id)
 #  index_applications_on_profile_id             (profile_id)
 #  index_applications_on_profile_id_and_job_id  (profile_id,job_id) UNIQUE
+#  index_applications_on_status                 (status)
 #
 # Foreign Keys
 #

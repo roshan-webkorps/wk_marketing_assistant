@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Form, Input, Button, Card, Typography, message } from "antd";
 import { UserOutlined, LockOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
@@ -15,6 +15,8 @@ interface LoginPayload {
 export default function SignIn() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  useEffect(() => { document.title = "Sign In | WK Marketing"; }, []);
 
   const mutation = useMutation({
     mutationFn: (payload: LoginPayload) => api.post("/login", payload),

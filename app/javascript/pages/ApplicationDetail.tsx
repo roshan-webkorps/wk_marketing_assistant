@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Card, Descriptions, Button, Input, Space, Alert, Tag, Typography,
   Spin, Timeline, Divider, message, Dropdown, Popconfirm, Tooltip,
@@ -9,6 +9,7 @@ import {
 } from "@ant-design/icons";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
+import type { AxiosError } from "axios";
 import { api } from "../lib/axios";
 import StatusTag from "../components/StatusTag";
 
@@ -110,6 +111,8 @@ export default function ApplicationDetail() {
   const backPath: string = locationState?.from ?? "/applications";
   const backTab: string | undefined = locationState?.tab;
 
+  useEffect(() => { document.title = "Application | WK Marketing"; }, []);
+
   const [editingNotes, setEditingNotes] = useState(false);
   const [notesValue, setNotesValue] = useState("");
 
@@ -139,10 +142,11 @@ export default function ApplicationDetail() {
     onSuccess: (res) => {
       queryClient.setQueryData(["applications", id], res.data);
       queryClient.invalidateQueries({ queryKey: ["applications"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       message.success("Status updated");
     },
-    onError: (err: any) =>
-      message.error(err.response?.data?.errors?.[0] || "Failed to update status"),
+    onError: (err: AxiosError<{ errors?: string[] }>) =>
+      message.error(err.response?.data?.errors?.[0] ?? "Failed to update status"),
   });
 
   const notesMutation = useMutation({

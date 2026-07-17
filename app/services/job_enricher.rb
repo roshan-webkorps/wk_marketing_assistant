@@ -5,7 +5,7 @@ class JobEnricher
   class EnrichmentError < StandardError; end
 
   MAX_RETRIES = 3
-  BACKOFF = [1, 2].freeze
+  BACKOFF = [ 1, 2 ].freeze
 
   def initialize(job)
     @job = job
@@ -54,7 +54,7 @@ class JobEnricher
       data = JSON.parse(match.first) rescue next
 
       postings = case data["@type"]
-      when "JobPosting" then [data]
+      when "JobPosting" then [ data ]
       else Array(data["@graph"]).select { |g| g["@type"] == "JobPosting" }
       end
 
