@@ -84,8 +84,28 @@ The canonical skill/keyword list lives in **`app/javascript/data/skills.json`** 
 Cron scheduling uses the `whenever` gem — **not** `recurring.yml` (Solid Queue) and not Sidekiq.
 
 - Schedule is defined in `config/schedule.rb`.
-- After deploy: `bundle exec whenever --update-crontab production`
-- To clear crontab: `bundle exec whenever --clear-crontab production`
+- Cron output goes to `log/cron.log`.
+
+**After every deploy, SSH into the server and run:**
+```bash
+cd /home/server/SERVERS/wk_marketing_assistant
+bundle exec whenever --update-crontab wk_marketing_assistant --set environment=development
+```
+
+**To verify the entries are registered:**
+```bash
+crontab -l
+```
+
+**To tail cron output:**
+```bash
+tail -f /home/server/SERVERS/wk_marketing_assistant/log/cron.log
+```
+
+**To clear the crontab:**
+```bash
+bundle exec whenever --clear-crontab wk_marketing_assistant
+```
 
 ## Job Board Configuration
 
@@ -173,7 +193,7 @@ Gems: `caracal` (.docx) + `prawn` + `prawn-table` (.pdf).
 
 ## Application Tracking (Phase 6 — Complete)
 
-> All phases 1–7 are complete. Deployment (Kamal/Docker) is the only remaining step.
+> All phases 1–7 are complete. The app is deployed on an on-prem server (see Deployment section).
 
 `JobApplication` model (`table: applications`):
 - Status machine: `saved → resume_generated → applied → interview → offer/rejected → closed`
@@ -212,6 +232,27 @@ Gems: `caracal` (.docx) + `prawn` + `prawn-table` (.pdf).
 - `jobs(status, source)` — dashboard `group(:source).count` + source filter
 - `jobs(last_synced_at)` — cleanup job stale-detection query
 - `jobs(expires_at)` partial (WHERE NOT NULL) — cleanup job expiry query
+
+## Deployment
+
+**No Docker/Kamal** — the server is bare-metal (on-prem). `RAILS_ENV` is kept as `development` on the server.
+
+**Server path:** `/home/server/SERVERS/wk_marketing_assistant`
+
+**Deploy steps (done manually over SSH):**
+1. `ssh` into the server
+2. `cd /home/server/SERVERS/wk_marketing_assistant && git pull`
+3. Run `./STARTSERVER.sh` (located in the server home directory, not in the repo)
+
+**What STARTSERVER.sh does:**
+- Kills the existing `screen` session named `wk_marketing_assistant`
+- Deletes the stale PID file at `tmp/pids/server.pid`
+- Runs `bundle install`, `rails db:migrate`, `rails assets:precompile`
+- Starts Rails in a detached `screen` session: `rails s -b 0.0.0.0 -p 9006`
+
+**Note:** `mise` is a local dev tool — the server has Ruby in `PATH` directly. Do not prefix commands with `mise exec ruby@3.4.8 --` when writing instructions intended for the server.
+
+**After deploying, re-activate the cron** (see Scheduling section below).
 
 ## Build Commands
 

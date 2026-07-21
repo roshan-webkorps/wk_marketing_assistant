@@ -3,7 +3,7 @@
 # To clear:          bundle exec whenever --clear-crontab production
 
 set :environment, ENV.fetch("RAILS_ENV", "production")
-set :output, Rails.root.join("log/cron.log").to_s
+set :output, "#{path}/log/cron.log"
 
 # Pull from all enabled job boards (providers defined in config/job_boards.yml)
 every 4.hours do
