@@ -21,6 +21,7 @@ module JobBoards
     def self.max_pages        = MAX_PAGES
     def self.results_per_page = RESULTS_PER_PAGE
     def self.providers        = PROVIDERS
-    def self.dev_max_jobs     = Rails.env.development? ? DEV_MAX_JOBS : nil
+    def self.dev_max_jobs     = nil
+    # def self.dev_max_jobs     = Rails.env.development? ? DEV_MAX_JOBS : nil
   end
 end
