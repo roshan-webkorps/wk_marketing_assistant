@@ -9,7 +9,7 @@ gem "bcrypt", "~> 3.1.7"
 gem "bootsnap", require: false
 gem "kamal", require: false
 gem "thruster", require: false
-gem "image_processing", "~> 1.2"
+gem "image_processing", "~> 2.0"
 gem "aws-sdk-bedrockruntime"
 gem "aws-sdk-s3"
 gem "httparty"
